@@ -83,6 +83,7 @@ Trên Windows và Linux, thay ⌘ bằng Ctrl.
 | `⌘⇧H` | Về danh sách chat |
 | `⌘+` / `⌘−` / `⌘0` | Phóng to / thu nhỏ / mặc định |
 | `⌘,` | Cài đặt |
+| `⌘/` | Xem bảng phím tắt |
 
 ## So với app khác
 

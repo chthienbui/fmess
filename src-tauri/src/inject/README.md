@@ -21,7 +21,7 @@ earlier part declares, and the numbers set that order.
 | 10-selection | What can be selected; Select All; spell check in fields (Settings); a copied image pastes as the image |
 | 11-scrollbars | Overlay scroll bars |
 | 12-viewer | The photo/video viewer: its buttons and zoom |
-| 13-shortcuts | Keyboard shortcuts |
+| 13-shortcuts | Keyboard shortcuts and the list of them (Ctrl+/) |
 | 14-notifications | Web notifications to the system's, with sender and chat; `say` for fMess's own words |
 | 15-unread-badge | The unread count for the Dock and taskbar |
 | 16-read-ahead | Reading recent chats ahead so they open at once |
