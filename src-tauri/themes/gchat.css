@@ -1073,8 +1073,9 @@ html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"] > div > div
     letter-spacing: 0.1px !important;
   }
   /* The name leaves room for the time. */
-  div:has(> div[style*="height: 8px"]) > span[dir="auto"]:first-child {
-    padding-right: 64px !important;
+  div:has(> div[style*="height: 8px"]) > span[dir="auto"]:first-child,
+  div:has(+ div[style*="height: 8px"]) {
+    padding-right: 56px !important;
     box-sizing: border-box !important;
   }
   /* Facebook trims its lines to the letters: 4px brings the two lines
@@ -1960,6 +1961,7 @@ html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] > div {
   --gc-quote: 1;
   align-items: center !important;
   padding: 0 0 0 12px !important;
+  border: 0 !important;
   border-left: 3px solid var(--gc-primary) !important;
 }
 /* Facebook trims its lines to the letters; here they keep their 16px. */
@@ -2012,6 +2014,7 @@ html[data-fmess-chats] [role="main"] [data-fmess-ui="edit-bar"] {
   width: calc(100% - 56px) !important;
   margin: 0 !important;
   padding: 8px 8px 0 20px !important;
+  border: 0 !important;
   box-sizing: border-box !important;
   border-radius: 24px 24px 0 0 !important;
   background: var(--gc-pill) !important;
@@ -2055,7 +2058,11 @@ html[data-fmess-chats] [role="main"] [data-fmess-ui="edit-field"] [role="textbox
   line-height: 20px !important;
 }
 html[data-fmess-chats] [role="main"] [data-fmess-ui="edit-emoji"] svg {
-  color: var(--gc-fg2) !important;
+  background: var(--gc-fg2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Cpath d=%22M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2M12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8m3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5m-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11m3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5%22/%3E%3Cpath d=%22%22/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="edit-emoji"] svg * {
+  visibility: hidden;
 }
 html[data-fmess-chats] [role="main"] [data-fmess-ui="edit-done"] {
   width: 48px !important;
@@ -2078,6 +2085,35 @@ html[data-fmess-chats] [role="main"] [data-fmess-ui="edit-done"][aria-disabled="
 }
 html[data-fmess-chats] [role="main"] [data-fmess-ui="edit-done"][aria-disabled="true"] svg {
   background: var(--gc-send-off);
+}
+
+/* With the details open the chat and they need 660px, so the list gives
+   way first, then the side panel is hidden, as Chat's own › does. */
+:where(html[data-fmess-chats][data-fmess-details]:not([data-fmess-compact])) [data-fmess-list] {
+  flex-basis: max(240px, min(calc((100% - 160px) / 2), calc(100% - 820px))) !important;
+  width: max(240px, min(calc((100% - 160px) / 2), calc(100% - 820px))) !important;
+}
+html[data-fmess-chats][data-fmess-details]:not([data-fmess-compact]) [data-fmess-list] {
+  min-width: 240px !important;
+}
+html[data-fmess-chats][data-fmess-details]:not([data-fmess-compact]) [role="main"],
+html[data-fmess-chats][data-fmess-details]:not([data-fmess-compact]) [data-fmess-chat-row] > :first-child {
+  min-width: 0 !important;
+}
+@media (max-width: 1120px) {
+  html[data-fmess-chats][data-fmess-details]:not([data-fmess-compact]) body::after {
+    display: none !important;
+  }
+  html[data-fmess-chats][data-fmess-details]:not([data-fmess-media]):not([data-fmess-compact]) {
+    --fmess-window-buttons: help -150 12 40, settings -106 12 40, apps -62 12 40, account -18 16 32;
+  }
+  html[data-fmess-chats][data-fmess-details]:not([data-fmess-compact]) [role="main"] {
+    margin-right: 16px !important;
+  }
+  :where(html[data-fmess-chats][data-fmess-details]:not([data-fmess-compact])) [data-fmess-list] {
+    flex-basis: max(240px, calc(100% - 780px)) !important;
+    width: max(240px, calc(100% - 780px)) !important;
+  }
 }
 
 /* A narrow window (fMess shows the list or the chat, under 780px). The list
