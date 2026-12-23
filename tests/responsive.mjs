@@ -176,7 +176,7 @@ new Function(
   'document', 'window', 'Element', 'getComputedStyle', 'setInterval', 'setTimeout',
   'requestAnimationFrame', 'cancelAnimationFrame', 'settings', 'CHATS', 'MEDIA', 'language',
   'withRoot', 'onChatsPage', 'markUi', 'location', 'performance',
-  src,
+  `${src}\nwindow.showCompactList = showCompactList;`,
 )(
   doc, win, El,
   () => ({ display: 'flex', flexDirection: 'row', minWidth: '300px', visibility: 'visible' }),
@@ -253,6 +253,11 @@ backBtn.click();
 address.pathname = '/messages/t/3';
 dispatchWin('resize');
 check('a chat opened from elsewhere shows', view() === 'chat', view());
+
+// Search (Ctrl+K, a theme's search box) from a chat: its field is in the list
+win.showCompactList();
+check('searching from a chat shows the list', view() === 'list', view());
+dispatchDoc('click', { target: row1 });
 
 // 11. Another chat: its messages gone for a moment doesn't go back to the list
 log.remove();
