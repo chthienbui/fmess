@@ -1,11 +1,12 @@
 use std::{
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
     sync::Mutex,
 };
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, Runtime, Theme};
+use tauri::{AppHandle, Manager, Runtime, Theme, WebviewWindow};
 use tauri_plugin_autostart::ManagerExt;
 
 use crate::{
@@ -34,8 +35,10 @@ pub struct Settings {
     pub mac_calls: bool,
     /// Don't let people see that you're typing.
     pub block_typing: bool,
-    /// Show initials in place of people's pictures.
+    /// Show coloured placeholders in place of people's pictures.
     pub hide_avatars: bool,
+    /// Mask message text, names and media, for screenshots and screen sharing.
+    pub redact_mode: bool,
     /// Fields check spelling. It knows only the system's languages: on a
     /// Windows set up in English nearly every Vietnamese word is underlined.
     pub spell_check: bool,
@@ -55,6 +58,12 @@ pub struct Settings {
     pub custom_icon: bool,
     /// Widths the panes were dragged to; none keeps Facebook's.
     pub pane_widths: PaneWidths,
+    /// Show pinned chats at the top of the inbox list (opt-in, off by default).
+    pub show_pinned_chats: bool,
+    /// Per-account local pinned-chat overrides (numeric thread IDs only),
+    /// merged in the page with Messenger's server-synced mobile pins.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub pinned_chats: BTreeMap<String, AccountPinnedChats>,
     /// fMess's own language, "en" or "vi"; none follows the system (i18n.rs).
     pub language: Option<String>,
 }
@@ -69,6 +78,99 @@ pub struct PaneWidths {
     pub details: Option<u32>,
 }
 
+/// Local pinned-chat overrides for one Facebook account (set_pinned_chats).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AccountPinnedChats {
+    /// Locally pinned thread IDs (this device only).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pinned: Vec<String>,
+    /// Server-pinned thread IDs hidden locally on this device.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<String>,
+    /// Custom display order when pinned chats were reordered on this device.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
+}
+
+const MAX_PINNED_CHATS: usize = 50;
+const MAX_PINNED_ORDER: usize = 100;
+const MAX_PINNED_ACCOUNTS: usize = 10;
+
+fn valid_numeric_id(value: &str) -> bool {
+    !value.is_empty() && value.len() <= 32 && value.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn sanitize_ids(ids: Vec<String>, limit: usize) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for id in ids {
+        if out.len() >= limit {
+            break;
+        }
+        if valid_numeric_id(&id) && seen.insert(id.clone()) {
+            out.push(id);
+        }
+    }
+    out
+}
+
+fn sanitize_pinned_chats(chats: AccountPinnedChats) -> AccountPinnedChats {
+    let hidden = sanitize_ids(chats.hidden, MAX_PINNED_CHATS);
+    let hidden_set: HashSet<&str> = hidden.iter().map(String::as_str).collect();
+    let pinned: Vec<String> = sanitize_ids(chats.pinned, MAX_PINNED_CHATS)
+        .into_iter()
+        .filter(|id| !hidden_set.contains(id.as_str()))
+        .collect();
+    let order: Vec<String> = sanitize_ids(chats.order, MAX_PINNED_ORDER)
+        .into_iter()
+        .filter(|id| !hidden_set.contains(id.as_str()))
+        .collect();
+    AccountPinnedChats { pinned, hidden, order }
+}
+
+fn update_account_pins(
+    map: &mut BTreeMap<String, AccountPinnedChats>,
+    account: String,
+    chats: AccountPinnedChats,
+) -> Result<bool, String> {
+    if !valid_numeric_id(&account) || account == "0" {
+        return Err("invalid account id".into());
+    }
+    let chats = sanitize_pinned_chats(chats);
+    let empty = chats.pinned.is_empty() && chats.hidden.is_empty() && chats.order.is_empty();
+    let existing = map.get(&account);
+    if (empty && existing.is_none()) || (!empty && existing == Some(&chats)) {
+        return Ok(false);
+    }
+    if empty {
+        map.remove(&account);
+    } else {
+        if !map.contains_key(&account) && map.len() >= MAX_PINNED_ACCOUNTS {
+            return Err("pinned accounts limit reached".into());
+        }
+        map.insert(account, chats);
+    }
+    Ok(true)
+}
+
+fn is_facebook_cookie_domain(domain: Option<&str>) -> bool {
+    let Some(domain) = domain else { return false };
+    let host = domain.trim_start_matches('.').to_ascii_lowercase();
+    host == "facebook.com" || host.ends_with(".facebook.com")
+}
+
+fn logged_in_account<R: Runtime>(window: &WebviewWindow<R>) -> Result<Option<String>, String> {
+    let cookies = window.cookies().map_err(|err| err.to_string())?;
+    Ok(cookies.into_iter().find_map(|c| {
+        (c.name() == "c_user"
+            && is_facebook_cookie_domain(c.domain())
+            && valid_numeric_id(c.value())
+            && c.value() != "0")
+            .then(|| c.value().to_string())
+    }))
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -81,6 +183,7 @@ impl Default for Settings {
             mac_calls: true,
             block_typing: false,
             hide_avatars: false,
+            redact_mode: false,
             spell_check: true,
             messenger_dark_mode: None,
             theme: None,
@@ -89,6 +192,8 @@ impl Default for Settings {
             font: None,
             custom_icon: false,
             pane_widths: PaneWidths::default(),
+            show_pinned_chats: false,
+            pinned_chats: BTreeMap::new(),
             language: None,
         }
     }
@@ -176,10 +281,11 @@ pub fn update_settings<R: Runtime>(
         let kept = (
             current.messenger_dark_mode.take(),
             std::mem::take(&mut current.pane_widths),
+            std::mem::take(&mut current.pinned_chats),
             current.custom_icon,
         );
         *current = settings;
-        (current.messenger_dark_mode, current.pane_widths, current.custom_icon) = kept;
+        (current.messenger_dark_mode, current.pane_widths, current.pinned_chats, current.custom_icon) = kept;
     })?;
 
     if settings.theme != previous.theme || settings.theme_icon != previous.theme_icon {
@@ -208,6 +314,7 @@ pub fn update_settings<R: Runtime>(
         }
         if settings.block_typing != previous.block_typing
             || settings.hide_avatars != previous.hide_avatars
+            || settings.redact_mode != previous.redact_mode
             || settings.spell_check != previous.spell_check
             || settings.theme != previous.theme
             || settings.font() != previous.font()
@@ -218,10 +325,16 @@ pub fn update_settings<R: Runtime>(
         if settings.mac_calls != previous.mac_calls {
             // The call gate is patched as Facebook loads, so reload to apply
             // it; the page's settings from when the window opened are older,
-            // so this one value goes to the reload through localStorage.
+            // so this one value goes to the reload through sessionStorage.
             let _ = window.eval(format!(
-                "try {{ localStorage.setItem('fmess.macCalls', '{}'); }} catch {{}} location.reload();",
+                "try {{ sessionStorage.setItem('fmess.macCalls', '{}'); }} catch {{}} location.reload();",
                 if settings.mac_calls { "1" } else { "0" }
+            ));
+        }
+        if settings.show_pinned_chats != previous.show_pinned_chats {
+            let _ = window.eval(format!(
+                "try {{ sessionStorage.setItem('fmess.showPinnedChats', '{}'); }} catch {{}} location.reload();",
+                if settings.show_pinned_chats { "1" } else { "0" }
             ));
         }
     }
@@ -255,6 +368,55 @@ pub fn set_pane_widths<R: Runtime>(app: AppHandle<R>, widths: PaneWidths) -> Res
         return Ok(());
     }
     change(&app, |settings| settings.pane_widths = widths).map(drop)
+}
+
+/// Returns local pinned-chat overrides for the currently logged-in account only.
+#[tauri::command]
+pub async fn get_pinned_chats<R: Runtime>(
+    app: AppHandle<R>,
+    window: WebviewWindow<R>,
+) -> Result<AccountPinnedChats, String> {
+    if window.label() != MAIN_WINDOW {
+        return Err("unauthorized window".into());
+    }
+    let settings = current(&app);
+    if !settings.show_pinned_chats {
+        return Ok(AccountPinnedChats::default());
+    }
+    let Some(account) = logged_in_account(&window)? else {
+        return Ok(AccountPinnedChats::default());
+    };
+    Ok(settings.pinned_chats.get(&account).cloned().unwrap_or_default())
+}
+
+/// Called by inject.js when local pinned-chat overrides change for the logged-in account.
+#[tauri::command]
+pub async fn set_pinned_chats<R: Runtime>(
+    app: AppHandle<R>,
+    window: WebviewWindow<R>,
+    chats: AccountPinnedChats,
+) -> Result<(), String> {
+    if window.label() != MAIN_WINDOW {
+        return Err("unauthorized window".into());
+    }
+    if !current(&app).show_pinned_chats {
+        return Err("pinned chats disabled".into());
+    }
+    let Some(account) = logged_in_account(&window)? else {
+        return Err("not logged in".into());
+    };
+    let state = app.state::<SettingsState>();
+    let mut settings = state.0.lock().unwrap();
+    if !settings.show_pinned_chats {
+        return Err("pinned chats disabled".into());
+    }
+    let mut next = settings.clone();
+    if !update_account_pins(&mut next.pinned_chats, account, chats)? {
+        return Ok(());
+    }
+    save(&app, &next)?;
+    *settings = next;
+    Ok(())
 }
 
 /// The window theme for Messenger's dark mode setting; None follows the system.
@@ -326,12 +488,14 @@ pub fn page_settings<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> Str
         "macCalls": settings.mac_calls,
         "blockTyping": settings.block_typing,
         "hideAvatars": settings.hide_avatars,
+        "redactMode": settings.redact_mode,
         "spellCheck": settings.spell_check,
         "theme": themes::for_page(app, settings.theme.as_deref()),
         "font": settings.font(),
         // The added files of that font (Settings › Font › Add…).
         "fontFaces": crate::fonts::faces_for(app, settings.font()),
         "paneWidths": settings.pane_widths,
+        "showPinnedChats": settings.show_pinned_chats,
         // For the notifications the page writes itself.
         "lang": Lang::from_setting(settings.language.as_deref()),
     })
@@ -436,5 +600,52 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap(), "{\"zoom\": 1.25}");
         assert!(!path.with_extension("json.tmp").exists(), "the temporary file is left behind");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn sanitizes_and_caps_pinned_chats() {
+        let cleaned = sanitize_pinned_chats(AccountPinnedChats {
+            pinned: vec!["123".into(), "123".into(), "abc".into(), "".into(), "456".into(), "789".into()],
+            hidden: vec!["456".into(), "456".into(), "bad!".into()],
+            order: vec!["789".into(), "456".into(), "123".into(), "789".into()],
+        });
+        assert_eq!(cleaned.pinned, vec!["123", "789"]);
+        assert_eq!(cleaned.hidden, vec!["456"]);
+        assert_eq!(cleaned.order, vec!["789", "123"]);
+
+        let many: Vec<String> = (1..=80).map(|n| n.to_string()).collect();
+        let capped = sanitize_pinned_chats(AccountPinnedChats { pinned: many, hidden: vec![], order: vec![] });
+        assert_eq!(capped.pinned.len(), MAX_PINNED_CHATS);
+
+        let mut accounts = BTreeMap::new();
+        for n in 1..=MAX_PINNED_ACCOUNTS {
+            assert_eq!(
+                update_account_pins(&mut accounts, n.to_string(), AccountPinnedChats { pinned: vec!["1".into()], ..Default::default() }),
+                Ok(true)
+            );
+        }
+        assert!(update_account_pins(
+            &mut accounts,
+            "999".into(),
+            AccountPinnedChats { pinned: vec!["1".into()], ..Default::default() }
+        )
+        .is_err());
+        // Updating an existing account or clearing it still works at the cap.
+        assert_eq!(
+            update_account_pins(&mut accounts, "1".into(), AccountPinnedChats { pinned: vec!["2".into()], ..Default::default() }),
+            Ok(true)
+        );
+        assert_eq!(update_account_pins(&mut accounts, "1".into(), AccountPinnedChats::default()), Ok(true));
+        assert_eq!(accounts.len(), MAX_PINNED_ACCOUNTS - 1);
+
+        assert!(is_facebook_cookie_domain(Some(".facebook.com")));
+        assert!(is_facebook_cookie_domain(Some("www.facebook.com")));
+        assert!(is_facebook_cookie_domain(Some("facebook.com")));
+        assert!(!is_facebook_cookie_domain(Some("evilfacebook.com")));
+        assert!(!is_facebook_cookie_domain(None));
+
+        let parsed: Settings = serde_json::from_str("{\"zoom\": 1.0}").unwrap();
+        assert!(!parsed.show_pinned_chats);
+        assert!(parsed.pinned_chats.is_empty());
     }
 }

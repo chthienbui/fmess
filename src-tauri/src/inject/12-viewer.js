@@ -201,7 +201,12 @@
       zoomAt(zoom.scale * zoomFactor(event), event.clientX, event.clientY);
     } else if (zoom) {
       event.preventDefault();
-      applyZoom(zoom.scale, zoom.x - event.deltaX, zoom.y - event.deltaY);
+      const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? 800 : 1;
+      // WebKit pre-swaps Shift + wheel into deltaX; Chromium leaves it in deltaY.
+      const swap = event.shiftKey && !event.deltaX;
+      const dx = (swap ? event.deltaY : event.deltaX) * unit;
+      const dy = (swap ? 0 : event.deltaY) * unit;
+      applyZoom(zoom.scale, zoom.x - dx, zoom.y - dy);
     } else {
       return;
     }
@@ -212,7 +217,9 @@
   document.addEventListener(
     'keydown',
     (event) => {
-      if (!viewerOpen || !zoom || event.key !== 'Escape' || event.isComposing) return;
+      if (!zoom || event.key !== 'Escape' || event.isComposing) return;
+      dropStaleZoom();
+      if (!zoom || !isViewerOpen()) return;
       event.preventDefault();
       event.stopPropagation();
       resetZoom(true);

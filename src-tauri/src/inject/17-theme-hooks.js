@@ -72,6 +72,7 @@
     try {
       localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0');
     } catch {}
+    scheduleSearchSync?.();
   };
   let windowButtons = { at: 0, specs: [] };
   const windowButtonAt = (x, y) => {
@@ -251,6 +252,33 @@
       if (!row || !quickReactionList().length) return;
       // The actions are drawn a moment after the pointer arrives.
       for (const ms of [0, 120, 400]) setTimeout(() => addQuickReactions(row), ms);
+    },
+    { capture: true, passive: true },
+  );
+  // A theme's hover card may keep the messages behind it from the pointer, so
+  // it can be reached (the Teams look's bridge: a strip across the chat). Text
+  // under that strip couldn't be selected (#76). The way to the card is one
+  // move, while a press on text comes after the pointer has stopped: once it
+  // rests in the card's box but on none of its buttons, the card's toolbar
+  // carries data-fmess-rested, for the theme to let the pointer through. It
+  // is on the toolbar, which goes when Messenger moves the actions to the
+  // message now under the pointer.
+  const RESTED = 'data-fmess-rested';
+  const REST_MS = 150;
+  const REST_PX = 4;
+  let rest = { toolbar: null, x: 0, y: 0, timer: 0 };
+  document.addEventListener(
+    'mousemove',
+    (event) => {
+      const over = event.target instanceof Element ? event.target : null;
+      const toolbar = over?.closest('[role="main"] [data-scope="messages_table"] [role="toolbar"]') ?? null;
+      const onButton = Boolean(toolbar && over.closest('[role="button"]'));
+      if (onButton) toolbar.removeAttribute(RESTED);
+      const waits = toolbar && !onButton && !event.buttons ? toolbar : null;
+      // A hand that holds still still shakes a little.
+      if (waits && waits === rest.toolbar && Math.hypot(event.clientX - rest.x, event.clientY - rest.y) < REST_PX) return;
+      clearTimeout(rest.timer);
+      rest = { toolbar: waits, x: event.clientX, y: event.clientY, timer: waits ? setTimeout(() => waits.setAttribute(RESTED, ''), REST_MS) : 0 };
     },
     { capture: true, passive: true },
   );

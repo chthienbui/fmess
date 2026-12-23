@@ -10,6 +10,7 @@ mod icon;
 mod links;
 mod menu;
 mod notify;
+mod recover;
 #[cfg(debug_assertions)]
 mod probe;
 mod settings;
@@ -69,6 +70,8 @@ fn main() {
             settings::update_settings,
             settings::sync_messenger_prefs,
             settings::set_pane_widths,
+            settings::get_pinned_chats,
+            settings::set_pinned_chats,
             settings::set_messenger_pref,
             settings::open_messenger_preferences,
             webview::open_settings,
@@ -84,6 +87,7 @@ fn main() {
             webview::set_viewer_open,
             menu::show_account_menu,
             menu::menu_shortcut,
+            recover::restart_for_stuck_chats,
         ])
         .on_menu_event(menu::handle)
         .setup(|app| {

@@ -41,13 +41,18 @@
     windowButtons.at = 0;
     withRoot((root) => {
       let style = document.getElementById(THEME);
-      if (!theme) return style?.remove();
-      if (!style) {
-        style = document.createElement('style');
-        style.id = THEME;
+      if (!theme) style?.remove();
+      else {
+        if (!style) {
+          style = document.createElement('style');
+          style.id = THEME;
+        }
+        style.textContent = (theme.light ? lightColours() : '') + UNDER_EVERY_THEME + theme.css;
+        root.append(style);
       }
-      style.textContent = (theme.light ? lightColours() : '') + UNDER_EVERY_THEME + theme.css;
-      root.append(style);
+      try {
+        scheduleSearchSync?.();
+      } catch {}
     });
   };
   applyTheme(settings.theme);
@@ -103,11 +108,19 @@
 
   // Called by fMess after every page load and when its settings change.
   window.__fmessApplySettings = (next) => {
+    try {
+      if (typeof next.macCalls === 'boolean') sessionStorage.setItem('fmess.macCalls', next.macCalls ? '1' : '0');
+      if (typeof next.showPinnedChats === 'boolean') sessionStorage.setItem('fmess.showPinnedChats', next.showPinnedChats ? '1' : '0');
+    } catch {}
     privacy.blockTyping = Boolean(next.blockTyping);
     language = next.lang;
     setHideAvatars(Boolean(next.hideAvatars));
+    setRedactMode(Boolean(next.redactMode));
     setSpellCheck(next.spellCheck !== false);
     if (next.theme?.css !== theme?.css || Boolean(next.theme?.light) !== Boolean(theme?.light)) applyTheme(next.theme);
     applyFont(next.font, next.fontFaces);
+    try {
+      applyPinnedSettings();
+    } catch {}
   };
 })();

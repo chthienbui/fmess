@@ -253,6 +253,16 @@
   </div>
   <p class="note" data-messenger-missing data-i18n="messengerMissing" hidden>These belong to your Messenger account. Open fMess's window and sign in to change them here.</p>
 
+  <h2 data-i18n="chats">Chats</h2>
+  <div class="group">
+    <label class="row">
+      <span class="label"><span data-i18n="showPinnedChats">Show pinned chats</span>
+        <span class="hint" data-i18n="showPinnedChatsHint">Pins your mobile-pinned and device-pinned chats to the top of the list. Reloads Messenger to apply.</span>
+      </span>
+      <span class="switch"><input type="checkbox" data-key="showPinnedChats"><span></span></span>
+    </label>
+  </div>
+
   <h2 data-i18n="notifications">Notifications</h2>
   <div class="group">
     <label class="row">
@@ -284,6 +294,12 @@
         <span class="hint" data-i18n="blockTypingHint">Hide your typing indicator in Facebook chat.</span>
       </span>
       <span class="switch"><input type="checkbox" data-key="blockTyping"><span></span></span>
+    </label>
+    <label class="row">
+      <span class="label"><span data-i18n="redactMode">Redact sensitive content</span>
+        <span class="hint" data-i18n="redactModeHint">Masks message text, contact names, and media for screenshots and screen sharing.</span>
+      </span>
+      <span class="switch"><input type="checkbox" data-key="redactMode"><span></span></span>
     </label>
   </div>
 
@@ -350,7 +366,7 @@
     </label>
     <label class="row">
       <span class="label"><span data-i18n="hideAvatars">Hide profile pictures</span>
-        <span class="hint" data-i18n="hideAvatarsHint">Shows people's initials instead, for screens others can see.</span>
+        <span class="hint" data-i18n="hideAvatarsHint">Shows coloured placeholders instead, for screens others can see.</span>
       </span>
       <span class="switch"><input type="checkbox" data-key="hideAvatars"><span></span></span>
     </label>
@@ -424,6 +440,9 @@
     morePrefsHint: 'Thanh toán, gửi tin nhắn và chặn.',
     open: 'Mở…',
     messengerMissing: 'Các mục này thuộc tài khoản Messenger của bạn. Mở cửa sổ fMess và đăng nhập để chỉnh ở đây.',
+    chats: 'Đoạn chat',
+    showPinnedChats: 'Hiện đoạn chat đã ghim',
+    showPinnedChatsHint: 'Ghim các đoạn chat đã ghim trên điện thoại và trên máy này lên đầu danh sách. Tải lại Messenger để áp dụng.',
     notifications: 'Thông báo',
     showNotifications: 'Hiện thông báo',
     preview: 'Hiện người gửi và nội dung',
@@ -435,6 +454,8 @@
     privacy: 'Quyền riêng tư',
     blockTyping: 'Ẩn trạng thái đang nhập',
     blockTypingHint: 'Người khác sẽ không thấy bạn đang soạn tin.',
+    redactMode: 'Che thông tin nhạy cảm',
+    redactModeHint: 'Che tên người chat, nội dung tin nhắn và ảnh/video để tiện chụp màn hình hoặc chia sẻ màn hình.',
     appearance: 'Giao diện',
     textSize: 'Cỡ chữ',
     font: 'Phông chữ',
@@ -452,7 +473,7 @@
     appName: 'Tên ứng dụng',
     appNameHint: 'Tên hiện trên cửa sổ, khay hệ thống, và trên Windows là tên ở đầu mỗi thông báo. Dock, thanh menu, menu Start, Finder và thông báo trên Mac vẫn giữ tên fMess.',
     hideAvatars: 'Ẩn ảnh đại diện',
-    hideAvatarsHint: 'Chỉ hiện chữ cái đầu của tên, tiện khi người khác nhìn thấy màn hình.',
+    hideAvatarsHint: 'Thay bằng biểu tượng màu theo tên, tiện khi người khác nhìn thấy màn hình.',
     darkMode: 'Chế độ tối',
     darkModeHint: 'Giao diện của Messenger. Tự động là theo hệ thống.',
     calls: 'Cuộc gọi',

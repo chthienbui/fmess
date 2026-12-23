@@ -52,7 +52,7 @@ grep -rn "data-fmess\|--fmess\|fmess-account\|UNDER_EVERY_THEME" src-tauri/src/i
 | `[data-tauri-drag-region]` | macOS only: fMess's transparent strip, `--fmess-title-bar` tall, z-index max, that drags the window | A taller band can make it taller (`height: 48px !important`) and cut a hole where a real control sits (`clip-path: polygon(evenodd, outer…, hole…)`), so the control gets the clicks. Window buttons (below) need no hole |
 | `html[data-fmess-logged-out]` | login pages | (rarely needed) |
 | `html[data-fmess-main]`, `[data-fmess-overlay-scrollbars]` | fMess's own scroll bars: thin native overlay ones on macOS, hidden plus a floating `#fmess-scroll-indicator` elsewhere | Don't restyle `::-webkit-scrollbar` against it. `--chat-scrollbar-thumb-color` is all a theme needs. |
-| `html[data-fmess-hide-avatars]`, `[data-fmess-avatar="initial"/"none"]` | Hide profile pictures (Settings › Appearance) is on: people's pictures in the list, header, messages and details are swapped with `content: url(<initials svg>)` (`initial`), or left alone when not a person's (`none`) | Never use `content:` on people's pictures yourself; `zoom` and sizes are fine. Test the theme with it on |
+| `html[data-fmess-hide-avatars]`, `[data-fmess-avatar="initial"/"none"]` | Hide profile pictures (Settings › Appearance) is on: people's pictures in the list, header, messages and details are swapped with `content: url(<silhouette svg>)`, one person or a group (`initial`), or left alone when not a person's (`none`) | Never use `content:` on people's pictures yourself; `zoom` and sizes are fine. Test the theme with it on |
 | `[data-fmess-list]`, `[data-fmess-chat-row]`, `.fmess-pane-edge` | the chat list nav, the row holding chat + details, the 9px resize handles (z-index 5, line colour `--primary-button-background`) | Don't cover or hide the handles |
 
 ## `data-fmess-ui` marks
@@ -68,6 +68,7 @@ input, so a fresh DOM may go up to a second without its marks. A mark that no lo
 |---|---|---|
 | `composer` | the message box row: `[role=region]` holding the contenteditable `[role=textbox]` in `[role=main]`. Not marked while a message is edited (Facebook's edit box has no region of its own); a mark that no longer fits is taken off | structure |
 | `composer-bar` | the composer's previous sibling: the reply bar / link preview bar | structure |
+| `reply-text`, `reply-title`, `reply-quote` | while replying, in `composer-bar`: the block holding the title's row (`reply-title`, its child is the `h3` "Replying to <name>") and the quoted message after it (`reply-quote`) | from the bar's `h3`. Use these instead of `div:has(> div > h3) …`: a `:has()` left of a combinator there cost Zalo ~80 ms per chat opened. |
 | `voice-clip`, `attach`, `sticker`, `gif`, `emoji` | composer buttons | start of their `svg path d` (`COMPOSER_ICONS`). Breaks if Facebook redraws an icon. |
 | `like` / `send` | the button in the composer's last `<span>`: `like` while it holds an `<img>` (the chat's quick reaction) or Messenger's own thumbs-up `<svg>` (its path starts `M16,9.1c`, `THUMBS_UP` in 09-marks.js), `send` otherwise | structure, re-marked on input. **History (0.1.21):** the default thumbs-up used to be marked `send` on an empty box, and a theme that showed `send` as a send button sent a 👍. It is `like` now; still check the composer in a chat whose quick reaction is the default 👍. |
 | `more-actions` | any other composer button outside the text field. While typing, Messenger folds attach/sticker/gif into one "+", which gets this mark. | structure |
@@ -207,6 +208,11 @@ After a quick-reaction click the message row (`[data-scope="messages_table"]`) c
 `data-fmess-reacted` until the pointer leaves it: hide the actions box for such rows, as
 Messenger's own actions close once a reaction is picked. Hide it with `visibility`, not
 `display: none`: Messenger's picker is anchored to the react button while fMess picks.
+
+Once the pointer rests (150 ms) in a message's actions but on none of their buttons, the
+actions' `[role="toolbar"]` carries `data-fmess-rested`. A theme whose card has a
+see-through part to keep it while the pointer goes up to it (Teams' bridge) lets the
+pointer through there then, so the text under it can be selected (#76).
 
 ## A message's hover actions
 

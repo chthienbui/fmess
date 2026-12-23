@@ -59,7 +59,7 @@ Tải bản phù hợp với máy bạn ở
 | macOS 12+, Apple silicon (M1 trở lên) | [fMess-mac-apple-silicon.dmg](https://github.com/toanbku/fmess/releases/latest/download/fMess-mac-apple-silicon.dmg) |
 | macOS 12+, Intel | [fMess-mac-intel.dmg](https://github.com/toanbku/fmess/releases/latest/download/fMess-mac-intel.dmg) |
 | Windows 10 và 11 | [fMess-windows-setup.exe](https://github.com/toanbku/fmess/releases/latest/download/fMess-windows-setup.exe) |
-| Linux | [AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.AppImage) · [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.deb) · [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.rpm) |
+| Linux | [AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.AppImage) · [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.deb) · [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.rpm) · ARM64: [AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.AppImage) · [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.deb) · [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.rpm) |
 
 Trên Mac cũng cài được bằng Homebrew: `brew install --cask toanbku/tap/fmess`.
 
@@ -83,6 +83,7 @@ Trên Windows và Linux, thay ⌘ bằng Ctrl.
 | `⌘⇧H` | Về danh sách chat |
 | `⌘+` / `⌘−` / `⌘0` | Phóng to / thu nhỏ / mặc định |
 | `⌘,` | Cài đặt |
+| `⌘/` | Xem bảng phím tắt |
 
 ## So với app khác
 
@@ -158,6 +159,8 @@ cờ; fMess bật cờ đó lên (Cài đặt → Calls).
 - Facebook thay đổi trang web liên tục; một bản cập nhật phía Facebook có thể làm
   hỏng tính năng cho tới khi fMess kịp vá.
 - Trên Linux, cuộc gọi phụ thuộc vào hỗ trợ WebRTC của WebKitGTK.
+- Trên Linux, muốn xem video trong chat thì cần bộ giải mã FFmpeg cho GStreamer: gói
+  `gstreamer1.0-libav` trên Debian và Ubuntu (`apt install ./fMess-linux.deb` tự cài kèm).
 - Trên Windows và Linux, webview có thể giảm tốc khi cửa sổ bị ẩn.
 
 ## Ghi công

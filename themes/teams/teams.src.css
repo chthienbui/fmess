@@ -565,7 +565,8 @@ html[data-fmess-media] #fmess-search-box {
 /* Messenger's field (with its back button while searching) takes no room in
    the list and can't be seen, but can take the focus; with it, it covers the
    "Chat" title's row, and the results show under it. */
-html[data-fmess-chats] [data-fmess-list] > div > div > div:has(input[type="search"]) {
+html[data-fmess-chats] [data-fmess-list] > div > div > div:has(input[type="search"]):not(:has([role="grid"], [role="tablist"])),
+html[data-fmess-chats] [data-fmess-list] > div > div > div > div:has(input[type="search"]):not(:has([role="grid"], [role="tablist"])) {
   /* Over the title's row, which comes before it. */
   z-index: 5 !important;
   height: 0 !important;
@@ -1335,6 +1336,12 @@ html[data-fmess-chats] [role="main"] [role="toolbar"] > [role="presentation"] > 
     left: auto;
     right: -8px;
   }
+}
+/* Text under the bridge can be selected: once the pointer rests there, off
+   the card's buttons, it isn't on its way to the card, and the bridge lets
+   it through (fMess's data-fmess-rested). */
+html[data-fmess-chats] [role="main"] [role="toolbar"][data-fmess-rested] > [role="presentation"] > [role="presentation"]:has([role="button"])::before {
+  display: none;
 }
 /* The card hangs over the message above, and each message sits in a box of
    its own stacking (position: relative; z-index: 0) that the message above

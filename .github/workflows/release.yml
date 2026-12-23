@@ -63,6 +63,10 @@ jobs:
             target: x86_64-apple-darwin
           - platform: ubuntu-22.04
             target: ''
+          # Linux on ARM (Asahi, Raspberry Pi, ARM laptops), built natively on
+          # GitHub's ARM runner (#78).
+          - platform: ubuntu-22.04-arm
+            target: ''
           - platform: windows-latest
             target: ''
     runs-on: ${{ matrix.platform }}
@@ -85,6 +89,19 @@ jobs:
           workspaces: './src-tauri -> target'
           key: ${{ matrix.target }}
       - run: npm ci
+      # On the ARM runner npm ci once skipped Tauri's CLI binary for the
+      # platform (an optional dependency) without failing (#84).
+      - name: Make sure Tauri's CLI binary is there
+        shell: bash
+        run: |
+          node -e "require('@tauri-apps/cli')" 2> /dev/null && exit 0
+          version=$(node -p "require('@tauri-apps/cli/package.json').version")
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-ARM64) npm install --no-save "@tauri-apps/cli-linux-arm64-gnu@$version" ;;
+            Linux-X64) npm install --no-save "@tauri-apps/cli-linux-x64-gnu@$version" ;;
+            *) npm ci ;;
+          esac
+          node -e "require('@tauri-apps/cli')"
 
       # The Apple variables are set only when their secrets are: Tauri tries to
       # sign (or notarize) as soon as a variable exists, even when it is empty.
@@ -149,15 +166,18 @@ jobs:
           mkdir -p stable
           mac="fMess-mac-intel.dmg"
           if [ "${{ matrix.target }}" = "aarch64-apple-darwin" ]; then mac="fMess-mac-apple-silicon.dmg"; fi
+          # The ARM Linux files get their own names, or they'd replace the x64 ones.
+          linux="fMess-linux"
+          if [ "$RUNNER_OS" = "Linux" ] && [ "$RUNNER_ARCH" = "ARM64" ]; then linux="fMess-linux-arm64"; fi
           echo "$PATHS" | jq -r '.[]' | while read -r path; do
             if command -v cygpath >/dev/null; then path=$(cygpath -u "$path"); fi
             case "$path" in
               *.dmg) cp "$path" "stable/$mac" ;;
               *-setup.exe) cp "$path" stable/fMess-windows-setup.exe ;;
               *.msi) cp "$path" stable/fMess-windows.msi ;;
-              *.AppImage) cp "$path" stable/fMess-linux.AppImage ;;
-              *.deb) cp "$path" stable/fMess-linux.deb ;;
-              *.rpm) cp "$path" stable/fMess-linux.rpm ;;
+              *.AppImage) cp "$path" "stable/$linux.AppImage" ;;
+              *.deb) cp "$path" "stable/$linux.deb" ;;
+              *.rpm) cp "$path" "stable/$linux.rpm" ;;
             esac
           done
           ls -la stable
@@ -197,7 +217,7 @@ jobs:
         run: |
           asset=$(gh api "repos/$REPO/releases/$ID" --jq '.assets[] | select(.name == "latest.json") | .id')
           gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$asset" > latest.json
-          for platform in darwin-aarch64 darwin-x86_64 linux-x86_64 windows-x86_64; do
+          for platform in darwin-aarch64 darwin-x86_64 linux-x86_64 linux-aarch64 windows-x86_64; do
             jq -e ".platforms[\"$platform\"]" latest.json > /dev/null || { echo "latest.json has no $platform"; exit 1; }
           done
           jq -r '.platforms | keys | join(", ")' latest.json

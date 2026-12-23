@@ -15,12 +15,17 @@
   // check changes (FACTORY_REWRITES); patching isMessengerPWA or VisibilityAPI
   // themselves changed far more of the page and made it sluggish.
   // fMess passes its settings in before this script (window.__fmessSettings);
-  // a change to this one reloads the page and comes through localStorage.
+  // a change to this one reloads the page and comes through sessionStorage.
   const settings = window.__fmessSettings ?? {};
   let macCalls = settings.macCalls !== false;
   try {
-    const changed = localStorage.getItem('fmess.macCalls');
+    const changed = sessionStorage.getItem('fmess.macCalls');
     if (changed !== null) macCalls = changed !== '0';
+  } catch {}
+  let showPinnedChats = Boolean(settings.showPinnedChats);
+  try {
+    const changed = sessionStorage.getItem('fmess.showPinnedChats');
+    if (changed !== null) showPinnedChats = changed === '1';
   } catch {}
   const FORCED_GATES = macCalls ? { 16078: true } : {};
   // While above zero, a media element's play() is Messenger's own sound.
@@ -131,6 +136,11 @@
       [/\w+\("isMessengerPWA"\)\(\)&&\w+\("justknobx"\)\._\("1465"\)/, '!0'],
     ],
   };
+  const FACTORY_WRAPPERS = showPinnedChats
+    ? {
+        'MWThreadList.react': (factory) => (typeof wrapPinnedThreadListFactory === 'function' ? wrapPinnedThreadListFactory(factory) : factory),
+      }
+    : {};
   const rewrittenFactories = {};
   const rewriteFactory = (name, factory) => {
     let source = factory.toString();
@@ -163,6 +173,8 @@
           factory = function (...args) {
             return (rewrittenFactories[name] ?? originalFactory).apply(this, args);
           };
+        } else if (typeof factory === 'function' && Object.hasOwn(FACTORY_WRAPPERS, name)) {
+          factory = FACTORY_WRAPPERS[name](factory);
         } else if (typeof factory === 'function' && Object.hasOwn(MODULE_PATCHES, name)) {
           const patch = MODULE_PATCHES[name];
           const originalFactory = factory;

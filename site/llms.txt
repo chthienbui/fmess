@@ -20,6 +20,7 @@ Key facts:
 - [Windows 10 and 11](https://github.com/toanbku/fmess/releases/latest/download/fMess-windows-setup.exe): installer. Not code-signed yet, so SmartScreen may warn: click "More info", then "Run anyway".
 - [Windows portable](https://github.com/toanbku/fmess/releases/latest/download/fMess-windows-portable.exe): one .exe that runs without installing, for computers that don't allow installing software. Same app; its update prompt opens the new .exe's download instead of installing.
 - [Linux AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.AppImage), [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.deb), [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.rpm)
+- Linux on ARM64 (Asahi, Raspberry Pi, ARM laptops): [AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.AppImage), [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.deb), [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.rpm)
 
 ## Features
 

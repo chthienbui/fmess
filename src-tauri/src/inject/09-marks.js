@@ -5,14 +5,19 @@
   // icons: composer (the message box) and in it voice-clip, attach, sticker,
   // gif, more-actions (any other button there), emoji, like and send, and
   // while recording a voice clip record-bar (the clip's timer, its progress
-  // and record-stop, then record-play) and record-cancel; while a message is
-  // edited, edit-composer in its place and in it edit-bar
+  // and record-stop, then record-play) and record-cancel; composer-bar above
+  // it and in it, while replying, reply-text (the block of reply-title and
+  // reply-quote); while a message is edited, edit-composer in its place and
+  // in it edit-bar
   // ("Edit message" and edit-cancel), edit-box with edit-field (the box and
   // edit-emoji) and edit-done (✓, which saves);
   // chat-header and in it audio-call, video-call and info (which shows the
   // details); details; list-menu (⋯ above the chat list); reactions (the
   // reaction picker) and in it more-emojis.
   const UI = 'data-fmess-ui';
+  // Facebook's 16x16 filled-circle icons (cross, plus, pause) share the same
+  // outer circle path, so match into the inner X subpath for record-cancel.
+  const RECORD_CANCEL = 'M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm2.78 4.72';
   // The start of the path each icon begins with.
   const COMPOSER_ICONS = [
     ['M102 926.75 102 929', 'voice-clip'],
@@ -21,7 +26,7 @@
     ['M8.305 1h-.61c-1.368', 'sticker'],
     ['M7.695 1h.61c1.367', 'gif'],
     // While recording a voice clip: cancel, and send (stop has no path).
-    ['M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z', 'record-cancel'],
+    [RECORD_CANCEL, 'record-cancel'],
     ['M16.6915026,12.4744748', 'send'],
     // The replay of a recorded clip (the pause icon appears once it plays).
     ['M10 25.5v-15a1.5 1.5 0 012.17-1.34l15 7.5a1.5', 'record-play'],
@@ -38,13 +43,25 @@
   const markComposer = (composer) => {
     mark(composer, 'composer');
     // The bar above the box while replying, or with a link's preview.
-    mark(composer.previousElementSibling, 'composer-bar');
+    const bar = composer.previousElementSibling;
+    mark(bar, 'composer-bar');
+    // Replying: in the bar, a block holds the title's row (an h3, "Replying
+    // to <name>") and the quoted message after it. Marked so that a theme
+    // needn't find the block with "div:has(> div > h3) …": a :has() left of
+    // a combinator made WebKit restyle the whole chat whenever Messenger
+    // added messages (Zalo's chats took ~80 ms longer to open).
+    const title = bar?.querySelector('h3')?.parentElement;
+    if (title && title !== bar && title.parentElement !== bar) {
+      mark(title.parentElement, 'reply-text');
+      mark(title, 'reply-title');
+      mark(title.nextElementSibling, 'reply-quote');
+    }
     const field = [...composer.children].find((child) => child.querySelector('[role="textbox"]'));
     const buttons = [...composer.querySelectorAll('[role="button"]')];
     const pathOf = (button) => button.querySelector('svg path')?.getAttribute('d') ?? '';
     // Recording a voice clip, or replaying it: the cancel button is there, and
     // so is a play button that becomes pause (its icon is not listed).
-    const recording = buttons.some((button) => pathOf(button).startsWith('M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z'));
+    const recording = buttons.some((button) => pathOf(button).startsWith(RECORD_CANCEL));
     // While recording, a bar with the clip's timer takes the field's place
     // (not the last span, which holds send).
     const tail = [...composer.children].findLast((child) => child.tagName === 'SPAN');
@@ -76,6 +93,8 @@
     'send',
     'more-actions',
   ]);
+  // The marks it gives in the bar above the box.
+  const REPLY_MARKS = new Set(['reply-text', 'reply-title', 'reply-quote']);
   const EDIT_MARKS = new Set(['edit-composer', 'edit-bar', 'edit-cancel', 'edit-box', 'edit-field', 'edit-emoji', 'edit-done']);
   // The lowest box around el, inside the chat, with a button that isn't in el.
   const aroundWithButton = (el, log) => {
@@ -115,6 +134,7 @@
       if (EDIT_MARKS.has(name)) kept = Boolean(edit?.contains(el));
       else if (name === 'composer') kept = el === composer;
       else if (name === 'composer-bar') kept = el === composer?.previousElementSibling;
+      else if (REPLY_MARKS.has(name)) kept = Boolean(composer?.previousElementSibling?.contains(el));
       else if (COMPOSER_MARKS.has(name)) kept = Boolean(composer?.contains(el));
       if (!kept) el.removeAttribute(UI);
     }
@@ -158,6 +178,7 @@
       }
     }
     markReactions();
+    syncSearch(list);
   }
   // The picker is opened by a click and lives outside the chat.
   function markReactions() {
@@ -167,14 +188,112 @@
       mark(menu.querySelector('[role="button"]'), 'more-emojis');
     }
   }
+  // The sidebar search dropdown is rendered in a top-level portal outside the
+  // chat list, sized against Facebook's hidden 56px top bar. Track its card
+  // and scroller via the search input's aria-controls so layout CSS can fill
+  // the remaining viewport height from the card's live top offset.
+  const SEARCH_TOP = '--fmess-search-top';
+  let markedSearchCard = null, markedSearchScroller = null, markedSearchOverlay = null, observedSearchInput = null;
+  let searchTopValue = '', searchFrame = 0, searchRetryFrames = 0;
+  const observe = (fn) => (typeof MutationObserver === 'function' ? new MutationObserver(fn) : null);
+  const [searchInputObserver, searchOverlayObserver, searchCardObserver] = [0, 1, 2].map(() => observe(() => syncSearch()));
+  const findSearchList = () =>
+    document.querySelector?.('[data-fmess-list]') ??
+    document.querySelector?.('[role="main"]')?.parentElement?.querySelector?.(':scope > [role="navigation"]') ??
+    null;
+  const isSearchInput = (el) =>
+    el instanceof Element && el.closest?.('input[type="search"]') === el && Boolean(findSearchList()?.contains?.(el));
+  const clearSearchMarks = (keepOverlay = false) => {
+    if (markedSearchCard?.getAttribute(UI) === 'search-card') markedSearchCard.removeAttribute(UI);
+    markedSearchCard?.style?.removeProperty(SEARCH_TOP);
+    if (markedSearchScroller?.getAttribute(UI) === 'search-scroller') markedSearchScroller.removeAttribute(UI);
+    markedSearchCard = markedSearchScroller = null;
+    searchTopValue = '';
+    searchCardObserver?.disconnect();
+    if (!keepOverlay) {
+      markedSearchOverlay = null;
+      searchOverlayObserver?.disconnect();
+    }
+  };
+  const findSearchPortal = (input) => {
+    const id = input?.getAttribute('aria-controls')?.trim().split(/\s+/)[0];
+    if (!id || input.getAttribute('aria-expanded') === 'false' || typeof document.getElementById !== 'function') return null;
+    const listbox = document.getElementById(id);
+    if (!listbox?.isConnected || typeof getComputedStyle !== 'function') return null;
+    let scroller = null;
+    for (let el = listbox.parentElement, depth = 0; el && depth < 16 && el !== document.body && el !== document.documentElement; el = el.parentElement, depth++) {
+      if (/^(?:auto|scroll)$/.test(getComputedStyle(el).overflowY)) {
+        scroller = el;
+        break;
+      }
+    }
+    const card = scroller?.parentElement;
+    const overlay = card?.parentElement;
+    if (!card || !overlay || overlay === document.body || overlay === document.documentElement) return null;
+    return /^(?:absolute|fixed)$/.test(getComputedStyle(overlay).position) ? { scroller, card, overlay } : null;
+  };
+  const scheduleSearchSync = () => (searchFrame ||= requestAnimationFrame(() => ((searchFrame = 0), syncSearch())));
+  const retrySearchSync = (more) => {
+    if (more && searchRetryFrames < 4) return (searchRetryFrames++, scheduleSearchSync());
+    searchRetryFrames = 0;
+  };
+  const syncSearch = (list = findSearchList()) => {
+    const input = list?.isConnected ? list.querySelector('input[type="search"]') : null;
+    if (input !== observedSearchInput) {
+      searchInputObserver?.disconnect();
+      observedSearchInput = input || null;
+      if (observedSearchInput) searchInputObserver?.observe(observedSearchInput, { attributes: true, attributeFilter: ['aria-controls', 'aria-expanded'] });
+    }
+    const portal = findSearchPortal(input);
+    if (!portal) {
+      clearSearchMarks();
+      return retrySearchSync(Boolean(input?.getAttribute('aria-controls')?.trim()) && input.getAttribute('aria-expanded') !== 'false');
+    }
+    const { scroller, card, overlay } = portal;
+    const rect = card.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.top >= 0 && rect.top < (typeof innerHeight === 'number' ? innerHeight : 800) - 60)) {
+      clearSearchMarks(overlay === markedSearchOverlay);
+      if (overlay !== markedSearchOverlay) {
+        markedSearchOverlay = overlay;
+        searchOverlayObserver?.observe(overlay, { attributes: true, attributeFilter: ['style'], childList: true });
+      }
+      return retrySearchSync(true);
+    }
+    searchRetryFrames = 0;
+    if (card !== markedSearchCard || scroller !== markedSearchScroller || overlay !== markedSearchOverlay) {
+      clearSearchMarks();
+      markedSearchCard = card;
+      markedSearchScroller = scroller;
+      markedSearchOverlay = overlay;
+      searchOverlayObserver?.observe(overlay, { attributes: true, attributeFilter: ['style'], childList: true });
+      searchCardObserver?.observe(card, { childList: true });
+    }
+    const top = `${Math.round(rect.top * 100) / 100}px`;
+    if (top !== searchTopValue) card.style?.setProperty(SEARCH_TOP, (searchTopValue = top));
+    mark(card, 'search-card');
+    mark(scroller, 'search-scroller');
+  };
   // Typing turns the like button into send.
   let typedFrame = 0;
   document.addEventListener(
     'input',
     (event) => {
-      const composer = event.target instanceof Element && event.target.closest(`[${UI}="composer"]`);
+      if (!(event.target instanceof Element)) return;
+      const composer = event.target.closest(`[${UI}="composer"]`);
       if (composer) typedFrame ||= requestAnimationFrame(() => ((typedFrame = 0), markComposer(composer)));
+      if (isSearchInput(event.target)) {
+        searchRetryFrames = 0;
+        scheduleSearchSync();
+      }
     },
     { capture: true, passive: true },
   );
+  for (const [type, sync] of [['focusin', () => ((searchRetryFrames = 0), syncSearch())], ['focusout', scheduleSearchSync]]) {
+    document.addEventListener(type, (event) => isSearchInput(event.target) && sync(), { capture: true, passive: true });
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', () => {
+      if (markedSearchCard || markedSearchOverlay || observedSearchInput?.getAttribute('aria-expanded') === 'true') scheduleSearchSync();
+    }, { passive: true });
+  }
 

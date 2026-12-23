@@ -23,6 +23,7 @@ const SEARCH: &str = "search";
 const NEW_MESSAGE: &str = "new-message";
 const NEXT_CHAT: &str = "next-chat";
 const PREVIOUS_CHAT: &str = "previous-chat";
+const SHORTCUTS: &str = "shortcuts";
 const SETTINGS: &str = "settings";
 const LOG_OUT: &str = "log-out";
 const ZOOM_IN: &str = "zoom-in";
@@ -31,6 +32,7 @@ const ZOOM_RESET: &str = "zoom-reset";
 const ABOUT: &str = "about";
 const CHECK_FOR_UPDATES: &str = "check-for-updates";
 const QUIT: &str = "quit";
+const TOGGLE_FULLSCREEN: &str = "toggle-fullscreen";
 
 pub fn install<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let lang = i18n::current(app);
@@ -197,7 +199,13 @@ fn app_menu<R: Runtime>(app: &AppHandle<R>, lang: Lang) -> tauri::Result<Menu<R>
             &PredefinedMenuItem::close_window(app, Some(t("Close Window", "Đóng cửa sổ")))?,
         ],
     )?;
-    let help = Submenu::with_id_and_items(app, HELP_SUBMENU_ID, t("Help", "Trợ giúp"), true, &[])?;
+    let help = Submenu::with_id_and_items(
+        app,
+        HELP_SUBMENU_ID,
+        t("Help", "Trợ giúp"),
+        true,
+        &[&MenuItem::with_id(app, SHORTCUTS, t("Keyboard Shortcuts", "Phím tắt"), true, Some("CmdOrCtrl+/"))?],
+    )?;
     Menu::with_items(app, &[&app_submenu, &file, &edit, &view, &go, &window, &help])
 }
 
@@ -237,7 +245,19 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
 /// page catches the same keys (Ctrl+, for Settings...) and asks for them here.
 #[tauri::command]
 pub fn menu_shortcut<R: Runtime>(app: AppHandle<R>, id: String) {
-    if [MESSAGES, SETTINGS, RELOAD, BACK, FORWARD, ZOOM_IN, ZOOM_OUT, ZOOM_RESET].contains(&id.as_str()) {
+    if [
+        MESSAGES,
+        SETTINGS,
+        RELOAD,
+        BACK,
+        FORWARD,
+        ZOOM_IN,
+        ZOOM_OUT,
+        ZOOM_RESET,
+        TOGGLE_FULLSCREEN,
+    ]
+    .contains(&id.as_str())
+    {
         run(&app, &id);
     }
 }
@@ -273,17 +293,24 @@ fn run<R: Runtime>(app: &AppHandle<R>, id: &str) {
         ZOOM_IN => settings::zoom_by(app, 1),
         ZOOM_OUT => settings::zoom_by(app, -1),
         ZOOM_RESET => settings::zoom_by(app, 0),
+        TOGGLE_FULLSCREEN => {
+            if let Some(window) = window {
+                let is_fs = window.is_fullscreen().unwrap_or(false);
+                let _ = window.set_fullscreen(!is_fs);
+            }
+        }
         LOG_OUT => {
             if let Some(window) = window {
                 let _ = window.eval("window.__fmessLogOut?.()");
             }
         }
         // The shortcuts live in inject.js; the menu shows them and forwards to them.
-        SEARCH | NEW_MESSAGE | NEXT_CHAT | PREVIOUS_CHAT => {
+        SEARCH | NEW_MESSAGE | NEXT_CHAT | PREVIOUS_CHAT | SHORTCUTS => {
             let call = match id {
                 SEARCH => "'search'",
                 NEW_MESSAGE => "'newMessage'",
                 NEXT_CHAT => "'moveChat', 1",
+                SHORTCUTS => "'help'",
                 _ => "'moveChat', -1",
             };
             if let Some(window) = window {

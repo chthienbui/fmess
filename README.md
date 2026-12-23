@@ -59,7 +59,7 @@ Download the build for your system from the
 | macOS 12+, Apple silicon (M1 and later) | [fMess-mac-apple-silicon.dmg](https://github.com/toanbku/fmess/releases/latest/download/fMess-mac-apple-silicon.dmg) |
 | macOS 12+, Intel | [fMess-mac-intel.dmg](https://github.com/toanbku/fmess/releases/latest/download/fMess-mac-intel.dmg) |
 | Windows 10 and 11 | [fMess-windows-setup.exe](https://github.com/toanbku/fmess/releases/latest/download/fMess-windows-setup.exe) · portable, no installing: [fMess-windows-portable.exe](https://github.com/toanbku/fmess/releases/latest/download/fMess-windows-portable.exe) |
-| Linux | [AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.AppImage) · [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.deb) · [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.rpm) |
+| Linux | [AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.AppImage) · [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.deb) · [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux.rpm) · ARM64: [AppImage](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.AppImage) · [.deb](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.deb) · [.rpm](https://github.com/toanbku/fmess/releases/latest/download/fMess-linux-arm64.rpm) |
 
 On a Mac you can also use Homebrew: `brew install --cask toanbku/tap/fmess`.
 
@@ -85,6 +85,7 @@ On Windows and Linux, use Ctrl instead of ⌘.
 | `⌘⇧H` | Back to the chat list |
 | `⌘+` / `⌘−` / `⌘0` | Zoom in / out / actual size |
 | `⌘,` | Settings |
+| `⌘/` | Show these shortcuts |
 
 ## Compared with other apps
 
@@ -160,6 +161,8 @@ which Facebook keeps behind a flag; fMess turns it on (Settings → Calls).
 - Facebook changes its web app often; an update on their side can break something
   until fMess catches up.
 - On Linux, calls depend on WebKitGTK's WebRTC support.
+- On Linux, videos in chats need FFmpeg's codecs for GStreamer: `gstreamer1.0-libav` on
+  Debian and Ubuntu (`apt install ./fMess-linux.deb` brings it along).
 - On Windows and Linux, the webview may throttle a hidden window.
 
 ## Credits

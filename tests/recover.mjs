@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const part = readFileSync(new URL('../src-tauri/src/inject/19-recover.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 function world({ online = true, stored = null } = {}) {
-  const w = { now: 1_000_000_000, timers: [], reloads: 0, online, notes: [], typing: '' };
+  const w = { now: 1_000_000_000, timers: [], reloads: 0, online, notes: [], typing: '', rows: [], loadedAt: 1_000_000_000 - 10 * 60_000, path: '/messages/', chat: null };
   const later = (fn, ms, every) => {
     const timer = { at: w.now + ms, fn, every };
     w.timers.push(timer);
@@ -49,7 +49,16 @@ function world({ online = true, stored = null } = {}) {
     }
   }
   const storage = new Map(stored ? [['fmess.recovered', JSON.stringify(stored(w.now))]] : []);
-  const window = { WebSocket: FakeSocket, __fmessDebug: true, __fmessErrors: w.notes, opener: null };
+  const window = Object.assign(new EventTarget(), { WebSocket: FakeSocket, __fmessDebug: true, __fmessErrors: w.notes, opener: null });
+  w.window = window;
+  // fMess's native side: starting again, at most every 30 minutes.
+  w.restarts = 0;
+  w.restartAllowed = true;
+  const invoke = async (command) => {
+    if (command !== 'restart_for_stuck_chats' || !w.restartAllowed) return false;
+    w.restarts += 1;
+    return true;
+  };
   const box = { isContentEditable: true, get textContent() { return w.typing; } };
   const env = {
     window,
@@ -62,10 +71,20 @@ function world({ online = true, stored = null } = {}) {
       return { ok: true };
     },
     sessionStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
-    location: { reload: () => (w.reloads += 1) },
-    document: { get activeElement() { return w.typing ? box : null; } },
+    location: { reload: () => (w.reloads += 1), get pathname() { return w.path; } },
+    document: {
+      get activeElement() { return w.typing ? box : null; },
+      // The chat list's encrypted chats: rows of text.
+      querySelectorAll: () => w.rows.map((innerText) => ({ innerText, getBoundingClientRect: () => ({ width: 300 }) })),
+      // The open chat: spinning (loading-state), or with messages.
+      querySelector: (selector) =>
+        (selector.includes('loading-state') && w.chat === 'spinning') || (selector.includes('data-message-id') && w.chat === 'messages') ? {} : null,
+    },
     navigator: { onLine: true },
+    // The page loaded a while ago, unless a test says otherwise.
+    performance: { now: () => w.now - w.loadedAt },
     AbortController,
+    invoke,
   };
   const run = new Function(...Object.keys(env), `${part}\nreturn { recover };`);
   w.page = run(...Object.values(env));
@@ -80,8 +99,10 @@ const MIN = 60_000;
 {
   const w = world();
   w.sleep(6 * MIN);
-  await w.advance(20_000);
-  check('a 6-minute sleep reloads', w.reloads === 1, w.notes);
+  await w.advance(30_000);
+  const soon = w.reloads;
+  await w.advance(15_000);
+  check('a 6-minute sleep reloads, once awake 20 s', soon === 0 && w.reloads === 1, { soon, notes: w.notes });
 }
 {
   const w = world();
@@ -96,7 +117,7 @@ const MIN = 60_000;
   await w.advance(30_000);
   const whileTyping = w.reloads;
   w.typing = '';
-  await w.advance(5_000);
+  await w.advance(10_000);
   check('after sleep, no reload while typing; once sent, it reloads', whileTyping === 0 && w.reloads === 1, { whileTyping, reloads: w.reloads });
 }
 {
@@ -116,7 +137,7 @@ const MIN = 60_000;
   socket.close();
   await w.advance(20_000);
   const early = w.reloads;
-  await w.advance(60_000);
+  await w.advance(90_000);
   check('a socket that worked and stays down gets a reload (not at once)', early === 0 && w.reloads === 1, { early, reloads: w.reloads, notes: w.notes });
 }
 {
@@ -146,7 +167,7 @@ const MIN = 60_000;
   w.online = true;
   await w.advance(20_000);
   const justBack = w.reloads;
-  await w.advance(40_000);
+  await w.advance(70_000);
   check('offline: no reload; back: a grace for Messenger, then a reload', offline === 0 && justBack === 0 && w.reloads === 1, { offline, justBack, reloads: w.reloads });
 }
 {
@@ -162,7 +183,7 @@ const MIN = 60_000;
 {
   const w = world();
   w.page.recover('chats error');
-  await w.advance(1000);
+  await w.advance(25_000);
   check("Messenger's error screen: it reloads", w.reloads === 1, w.notes);
 }
 {
@@ -174,8 +195,100 @@ const MIN = 60_000;
 {
   const w = world({ stored: (now) => ({ at: now - 5 * MIN, reason: 'slept 400 s' }) });
   w.page.recover('chats error');
-  await w.advance(1000);
+  await w.advance(25_000);
   check('the error screen after a reload for something else: it reloads', w.reloads === 1, w.notes);
+}
+{
+  // A dark wake: a Mac with its lid shut wakes for a few seconds, then
+  // sleeps again (0.1.36 reloaded there, and the reload was cut short).
+  const w = world();
+  w.sleep(6 * MIN);
+  await w.advance(4_000);
+  w.sleep(15 * MIN);
+  await w.advance(4_000);
+  w.sleep(20 * MIN);
+  await w.advance(10_000);
+  const dark = w.reloads;
+  await w.advance(30_000);
+  check('dark wakes between sleeps: no reload in them; once awake 20 s, one', dark === 0 && w.reloads === 1, { dark, reloads: w.reloads, notes: w.notes });
+}
+{
+  const w = world();
+  w.rows = ['Ann', 'Bob', 'Cy', 'Dee'];
+  await w.advance(80_000);
+  const early = w.reloads;
+  await w.advance(60_000);
+  check('encrypted chats stuck (no last message) for 90 s: a reload', early === 0 && w.reloads === 1, { early, reloads: w.reloads, notes: w.notes });
+}
+{
+  const w = world();
+  w.rows = ['Ann\nhi · 2m', 'Bob', 'Cy\nok · 1h', 'Dee'];
+  await w.advance(5 * MIN);
+  check('some encrypted chats loaded: no reload', w.reloads === 0, w.notes);
+}
+{
+  const w = world({ stored: (now) => ({ at: now - 3 * MIN, reason: 'encrypted chats stuck' }) });
+  w.rows = ['Ann', 'Bob', 'Cy', 'Dee'];
+  await w.advance(5 * MIN);
+  check('still stuck right after reloading for it: no reload loop', w.reloads === 0, w.notes);
+}
+{
+  // Messenger's error screen right after the page loaded: not before 30 s.
+  const w = world();
+  w.loadedAt = w.now;
+  w.page.recover('chats error');
+  await w.advance(25_000);
+  const early = w.reloads;
+  await w.advance(10_000);
+  check('no reload in the page\'s first 30 s', early === 0 && w.reloads === 1, { early, reloads: w.reloads });
+}
+{
+  // Messenger says its worker hangs: twice in two minutes, a reload.
+  const w = world();
+  const hang = () => {
+    const event = new Event('unhandledrejection');
+    event.reason = new Error('Bridge route searchFTSReportTabAlive timed out, WorkerHealthStatus: shared_exists_and_connected');
+    w.window.dispatchEvent(event);
+  };
+  hang();
+  await w.advance(30_000);
+  const once = w.reloads;
+  hang();
+  await w.advance(30_000);
+  check("Messenger's worker hangs twice: a reload", once === 0 && w.reloads === 1 && w.restarts === 0, { once, reloads: w.reloads, notes: w.notes });
+}
+{
+  // Stuck again within 10 minutes of reloading for it: fMess starts again.
+  const w = world({ stored: (now) => ({ at: now - 3 * MIN, reason: 'encrypted chats stuck' }) });
+  w.page.recover('encrypted chats stuck');
+  await w.advance(30_000);
+  check('stuck again right after a reload for it: fMess starts again', w.reloads === 0 && w.restarts === 1, { reloads: w.reloads, restarts: w.restarts, notes: w.notes });
+}
+{
+  // The native side says no (it started again under 30 minutes ago).
+  const w = world({ stored: (now) => ({ at: now - 3 * MIN, reason: 'encrypted chats stuck' }) });
+  w.restartAllowed = false;
+  w.page.recover('encrypted chats stuck');
+  await w.advance(60_000);
+  check('…but not again within 30 minutes, and no reload loop', w.reloads === 0 && w.restarts === 0 && w.notes.some((n) => n.includes('not again so soon')), { reloads: w.reloads, notes: w.notes });
+}
+{
+  // The open encrypted chat spins with no message of its own.
+  const w = world();
+  w.path = '/messages/e2ee/t/123/';
+  w.chat = 'spinning';
+  await w.advance(50_000);
+  const early = w.reloads;
+  await w.advance(60_000);
+  check('an open encrypted chat spinning 60 s: a reload', early === 0 && w.reloads === 1, { early, reloads: w.reloads, notes: w.notes });
+}
+{
+  // Older messages loading at the top of a chat that shows its messages.
+  const w = world();
+  w.path = '/messages/e2ee/t/123/';
+  w.chat = 'messages';
+  await w.advance(5 * MIN);
+  check('a chat with its messages: no reload', w.reloads === 0, w.notes);
 }
 
 console.log(results.join('\n'));

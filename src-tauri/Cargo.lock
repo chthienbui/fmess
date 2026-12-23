@@ -1054,7 +1054,7 @@ dependencies = [
 
 [[package]]
 name = "fmess"
-version = "0.1.35"
+version = "0.1.40"
 dependencies = [
  "base64 0.21.7",
  "block2",
@@ -1065,6 +1065,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-intents",
  "objc2-user-notifications",
+ "png",
  "serde",
  "serde_json",
  "sys-locale",
@@ -1080,6 +1081,7 @@ dependencies = [
  "tokio",
  "ttf-parser",
  "webview2-com",
+ "windows",
  "windows-core",
  "windows-sys 0.61.2",
 ]

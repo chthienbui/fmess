@@ -34,6 +34,8 @@ fn main() {
                 "menu_shortcut",
                 "sync_messenger_prefs",
                 "set_pane_widths",
+                "get_pinned_chats",
+                "set_pinned_chats",
                 "set_messenger_pref",
                 "open_messenger_preferences",
                 "test_notification",
@@ -48,6 +50,7 @@ fn main() {
                 "reset_app_icon",
                 "show_download",
                 "check_for_updates",
+                "restart_for_stuck_chats",
             ])),
     )
     .expect("failed to run tauri-build");

@@ -54,6 +54,11 @@ class El {
     const siblings = this.parentElement?.children ?? [];
     return siblings[siblings.indexOf(this) - 1] ?? null;
   }
+  get nextElementSibling() {
+    const siblings = this.parentElement?.children ?? [];
+    const at = siblings.indexOf(this);
+    return at < 0 ? null : (siblings[at + 1] ?? null);
+  }
   get isConnected() {
     return true;
   }
@@ -180,6 +185,40 @@ check('after editing: the message box is the composer again', ui(again.region) =
 check('after editing: no edit marks are left', [...c.main.descendants()].every((el) => !String(ui(el)).startsWith('edit-')));
 check('after editing: the edit box left in the chat loses its marks', ui(edit.panel) === null && ui(edit.done) === null);
 
+// Replying: a bar above the box, its block holding the title's row (an h3,
+// "Replying to <name>") and the quoted message, then a close button.
+{
+  const r = chat();
+  const box = composer();
+  const title = div({}, new El('h3', {}, [new El('span')]));
+  const quote = div({}, new El('span', {}, [div({})]));
+  const text = div({}, title, quote);
+  const bar = div({}, text, button('M9'));
+  const holder = div({}, bar, box.region);
+  r.bottom.append(holder);
+  markUi(r.main, null, r.log, null);
+  check('replying: the bar is the composer bar', ui(bar) === 'composer-bar' && ui(box.region) === 'composer');
+  check('replying: its block, title and quote are marked', ui(text) === 'reply-text' && ui(title) === 'reply-title' && ui(quote) === 'reply-quote', [
+    ui(text),
+    ui(title),
+    ui(quote),
+  ]);
+  // Sent: Facebook takes the bar away, and the marks go with it even if it
+  // keeps the elements for later.
+  bar.remove();
+  r.main.append(div({}, bar));
+  markUi(r.main, null, r.log, null);
+  check('after replying: the old bar loses its marks', [bar, text, title, quote].every((el) => ui(el) === null), [ui(bar), ui(text), ui(title), ui(quote)]);
+  check('after replying: the message box is still the composer', ui(box.region) === 'composer');
+  // A link's preview in the bar has no h3: no reply marks.
+  const preview = div({}, div({}, div({}, new El('span'))));
+  box.region.remove();
+  holder.append(preview);
+  holder.append(box.region);
+  markUi(r.main, null, r.log, null);
+  check('a link preview is the composer bar, with no reply marks', ui(preview) === 'composer-bar' && [...preview.descendants()].every((el) => ui(el) === null));
+}
+
 // Marks left by fMess 0.1.34, which marked the whole chat while editing.
 {
   const old = chat();
@@ -203,7 +242,7 @@ check('after editing: the edit box left in the chat loses its marks', ui(edit.pa
   const stop = div({ role: 'button' }, new El('svg', {}, [new El('rect')]));
   const bar = div({}, stop, div({ role: 'slider' }), div({ role: 'timer' }));
   const send = button('M16.6915026,12.4744748');
-  const cancel = button('M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z');
+  const cancel = button('M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm2.78 4.72a.75.75 0 0 1 0 1.06');
   const region = div(
     { role: 'region', 'aria-label': 'Thread composer' },
     div({}, new El('span', {}, [button('M7 4.25a1.25 1.25 0 1 1-2.5 0')])),
@@ -220,6 +259,38 @@ check('after editing: the edit box left in the chat loses its marks', ui(edit.pa
   bar.children.at(-1).remove();
   markUi(rec.main, null, rec.log, null);
   check('after recording: the box left behind is not record-bar', ui(bar) === null, ui(bar));
+}
+
+// Filled-circle composer icons share the same outer circle path: "+" ("Open
+// more actions") must stay more-actions, only the X icon is record-cancel, and
+// the pause icon during replay is record-play.
+{
+  const m = chat();
+  const plus = button('M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM8.001 4a.75.75 0 0 1 .75.75v2.5h2.499', { 'aria-haspopup': 'menu' });
+  const emoji = button('M210.5,405 C209.121');
+  const send = button('M16.6915026,12.4744748');
+  const region = div(
+    { role: 'region', 'aria-label': 'Thread composer' },
+    div({}, new El('span', {}, [plus])),
+    div({}, div({}, textbox()), new El('span', {}, [emoji])),
+    new El('span', {}, [send]),
+  );
+  m.bottom.append(div({}, region));
+  markUi(m.main, null, m.log, null);
+  check('filled-circle + button is more-actions, not record-cancel', ui(plus) === 'more-actions' && marked(m.main, 'record-cancel').length === 0, ui(plus));
+
+  const cancel = button('M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm2.78 4.72a.75.75 0 0 1 0 1.06');
+  const pause = button('M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM5.75 5h.5a.75.75 0 0 1 .75.75');
+  const recRegion = div(
+    { role: 'region', 'aria-label': 'Thread composer' },
+    div({}, new El('span', {}, [cancel]), new El('span', {}, [pause])),
+    div({}, div({}, textbox())),
+    new El('span', {}, [send]),
+  );
+  region.parentElement.remove();
+  m.bottom.append(div({}, recRegion));
+  markUi(m.main, null, m.log, null);
+  check('voice-clip X is record-cancel and circle pause is record-play', ui(cancel) === 'record-cancel' && ui(pause) === 'record-play', [ui(cancel), ui(pause)]);
 }
 
 console.log(results.join('\n'));
