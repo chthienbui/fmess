@@ -23,9 +23,9 @@ use crate::{
 /// Larger than any icon needs to be. The picture also goes into the script of
 /// every page load, for the loading screen, so it must stay small.
 const MAX_CUSTOM_SIZE: usize = 1024 * 1024;
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 const SMALL_MAX: u32 = 256;
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 const ICO_SIZES: &[u32] = &[16, 24, 32, 48, 64, 256];
 #[cfg(any(windows, test))]
 const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
