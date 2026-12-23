@@ -1135,20 +1135,19 @@ html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"] > div > div
   align-items: center !important;
   justify-content: flex-end !important;
 }
-html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"]:not(:has([role="button"])) > div > div > div:nth-child(3) {
-  width: 0 !important;
-  margin-left: 0 !important;
-}
 /* What Messenger puts there in a read row (who has seen it, muted, not
    sent yet) goes to the second line's end, under the time. */
-html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"]:not(:has([role="button"])) > div > div {
+html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"] > div > div {
   position: relative !important;
 }
-html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"]:not(:has([role="button"])) > div > div > div:nth-child(3) {
-  position: absolute !important;
-  right: 0 !important;
-  top: 30px !important;
-  width: auto !important;
+@container style(--gc-read: 1) {
+  html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"] > div > div > div:nth-child(3) {
+    position: absolute !important;
+    right: 0 !important;
+    top: 30px !important;
+    width: auto !important;
+    margin-left: 0 !important;
+  }
 }
 html[data-fmess-chats] [data-fmess-list] [role="row"] a[role="link"]:not(:has([role="button"])):has(> div > div > div:nth-child(3) [role="img"]) {
   --gc-row-mark: 1;
