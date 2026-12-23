@@ -218,6 +218,16 @@
       const st = getComputedStyle(el);
       return st.display !== 'none' && st.visibility !== 'hidden';
     });
+  // A chat just opened (clicked in the list, or from Search, a notification, a
+  // shortcut: the address changes) has no messages for a moment: that is not
+  // "no chat open". The pane shown stays until they are there.
+  const OPENING_MS = 10000;
+  let compactOpened = -Infinity;
+  let compactThread = null;
+  const openCompactChat = () => {
+    compactView = 'chat';
+    compactOpened = performance.now();
+  };
   const syncCompact = () => {
     const root = document.documentElement;
     if (!root) return;
@@ -229,6 +239,11 @@
       compactDetailsBack.remove();
       compactView = null;
       return;
+    }
+    const thread = location.pathname.match(/\/t\/([^/]+)/)?.[1] ?? null;
+    if (thread !== compactThread) {
+      compactThread = thread;
+      if (thread) openCompactChat();
     }
     const isCompact = window.innerWidth <= COMPACT_BREAKPOINT;
     if (!isCompact) {
@@ -243,10 +258,11 @@
     if (compactView !== 'list' && compactView !== 'chat') {
       compactView = hasLog ? 'chat' : 'list';
     }
-    if (!hasLog && compactView === 'chat') {
+    const opening = !hasLog && compactView === 'chat' && performance.now() - compactOpened < OPENING_MS;
+    if (!hasLog && compactView === 'chat' && !opening) {
       compactView = 'list';
     }
-    root.setAttribute(COMPACT, compactView);
+    root.setAttribute(COMPACT, opening ? (root.getAttribute(COMPACT) ?? 'list') : compactView);
     const label = backLabel();
     compactBack.setAttribute('aria-label', label);
     compactBack.setAttribute('title', label);
@@ -415,7 +431,7 @@
       if (document.documentElement?.hasAttribute(COMPACT) && event.target instanceof Element) {
         const row = event.target.closest(`[${LIST_PANE}] [role="row"]`);
         if (row && !event.target.closest('[aria-haspopup="menu"]')) {
-          compactView = 'chat';
+          openCompactChat();
           syncCompact();
         } else {
           const header = event.target.closest('[data-fmess-ui="chat-header"]');

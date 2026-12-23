@@ -146,6 +146,8 @@ const main = new El('div', { role: 'main' }, [chatRowEl]);
 const shell = new El('div', {}, [nav, main]);
 root.append(shell);
 
+const address = { pathname: '/messages/t/1' };
+let clock = 0;
 const docListeners = new Map();
 const winListeners = new Map();
 const doc = {
@@ -170,7 +172,7 @@ const dispatchWin = (t) => { for (const fn of winListeners.get(t) ?? []) fn(); }
 new Function(
   'document', 'window', 'Element', 'getComputedStyle', 'setInterval', 'setTimeout',
   'requestAnimationFrame', 'cancelAnimationFrame', 'settings', 'CHATS', 'MEDIA', 'language',
-  'withRoot', 'onChatsPage', 'markUi',
+  'withRoot', 'onChatsPage', 'markUi', 'location', 'performance',
   src,
 )(
   doc, win, El,
@@ -178,7 +180,7 @@ new Function(
   () => 1, (fn) => (fn(), 1), (fn) => (fn(), 1), () => {},
   { paneWidths: { list: 380, details: null } },
   'data-fmess-chats', 'data-fmess-media', 'en',
-  (fn) => fn(root), () => true, () => {},
+  (fn) => fn(root), () => true, () => {}, address, { now: () => clock },
 );
 
 const results = [];
@@ -228,6 +230,34 @@ check('desktop mode sets data-fmess-details when details opens', root.hasAttribu
 infoBtn.click();
 dispatchDoc('click', { target: infoBtn });
 check('desktop mode clears data-fmess-details when details closes', !root.hasAttribute('data-fmess-details'), root.getAttribute('data-fmess-details'));
+
+// 9. No chat open yet: the first click opens it, though its messages come later
+const view = () => root.getAttribute('data-fmess-compact');
+const noChat = () => { log.remove(); address.pathname = '/messages/'; clock += 60000; win.innerWidth = 430; dispatchWin('resize'); };
+noChat();
+check('no chat open shows the list', view() === 'list', view());
+dispatchDoc('click', { target: row1 });
+check('the list stays until the messages are there', view() === 'list', view());
+address.pathname = '/messages/t/2';
+clock += 300;
+chatPane.append(log);
+dispatchWin('resize');
+check('one click opens the chat once they are', view() === 'chat', view());
+
+// 10. A chat opened without a click in the list (Search, a notification)
+backBtn.click();
+address.pathname = '/messages/t/3';
+dispatchWin('resize');
+check('a chat opened from elsewhere shows', view() === 'chat', view());
+
+// 11. Another chat: its messages gone for a moment doesn't go back to the list
+log.remove();
+address.pathname = '/messages/t/4';
+dispatchWin('resize');
+check('changing chats keeps the chat pane', view() === 'chat', view());
+clock += 11000;
+dispatchWin('resize');
+check('a chat that never loads gives the list back', view() === 'list', view());
 
 console.log(results.join('\n'));
 if (results.some((r) => r.startsWith('FAIL'))) process.exit(1);
