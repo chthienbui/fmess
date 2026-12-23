@@ -159,6 +159,8 @@ cờ; fMess bật cờ đó lên (Cài đặt → Calls).
 - Facebook thay đổi trang web liên tục; một bản cập nhật phía Facebook có thể làm
   hỏng tính năng cho tới khi fMess kịp vá.
 - Trên Linux, cuộc gọi phụ thuộc vào hỗ trợ WebRTC của WebKitGTK.
+- Trên Linux, muốn xem video trong chat thì cần bộ giải mã FFmpeg cho GStreamer: gói
+  `gstreamer1.0-libav` trên Debian và Ubuntu (`apt install ./fMess-linux.deb` tự cài kèm).
 - Trên Windows và Linux, webview có thể giảm tốc khi cửa sổ bị ẩn.
 
 ## Ghi công

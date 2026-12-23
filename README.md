@@ -161,6 +161,8 @@ which Facebook keeps behind a flag; fMess turns it on (Settings → Calls).
 - Facebook changes its web app often; an update on their side can break something
   until fMess catches up.
 - On Linux, calls depend on WebKitGTK's WebRTC support.
+- On Linux, videos in chats need FFmpeg's codecs for GStreamer: `gstreamer1.0-libav` on
+  Debian and Ubuntu (`apt install ./fMess-linux.deb` brings it along).
 - On Windows and Linux, the webview may throttle a hidden window.
 
 ## Credits
