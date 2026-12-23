@@ -115,6 +115,7 @@
     return initialPictures.get(key);
   };
   const findGroupContainer = (picture, scope) => {
+    if (picture.getBoundingClientRect().width <= 20) return null;
     let best = null;
     for (let el = picture.parentElement; el && el !== scope; el = el.parentElement) {
       const box = el.getBoundingClientRect();
@@ -178,7 +179,10 @@
     const box = picture.getBoundingClientRect();
     if (!box.width || Math.abs(box.width - box.height) > 2 || box.width > 100) return box.width ? null : undefined;
     const row = picture.closest('[role="navigation"] [role="row"]');
-    if (row) return picture.tagName === 'IMG' ? row.querySelector('a[role="link"] span[dir="auto"]')?.textContent ?? '' : picture.closest('svg')?.getAttribute('aria-label') ?? '';
+    if (row) {
+      if (box.width <= 20) return picture.closest('svg')?.getAttribute('aria-label') ?? picture.getAttribute('alt') ?? '';
+      return picture.tagName === 'IMG' ? row.querySelector('a[role="link"] span[dir="auto"]')?.textContent ?? '' : picture.closest('svg')?.getAttribute('aria-label') ?? '';
+    }
     const header = picture.closest('[data-fmess-ui="chat-header"]');
     if (header) return header.querySelector('h1, h2, h3')?.textContent ?? '';
     if (picture.closest('[role="log"]')) return box.width > 40 ? null : box.width > 20 ? picture.getAttribute('alt') ?? '' : '';
@@ -203,9 +207,15 @@
     const name = pictureName(picture);
     if (name === undefined) return;
     if (name === null) return picture.setAttribute(AVATAR, 'none');
+    const box = picture.getBoundingClientRect();
     const row = picture.closest('[role="navigation"] [role="row"]');
-    const inHeaderOrDetails = Boolean(picture.closest('[data-fmess-ui="chat-header"], [data-fmess-ui="details"]'));
-    const kind = (inHeaderOrDetails && isActiveChatGroup()) || (row && isRowGroup(row)) ? 'group' : 'person';
+    const inHeader = Boolean(picture.closest('[data-fmess-ui="chat-header"]'));
+    const inDetails = Boolean(picture.closest('[data-fmess-ui="details"]'));
+    const isGroupTarget =
+      (inHeader && isActiveChatGroup()) ||
+      (inDetails && box.width >= 56 && isActiveChatGroup()) ||
+      (row && box.width >= 28 && isRowGroup(row));
+    const kind = isGroupTarget ? 'group' : 'person';
     const url = initialPicture(name, kind);
     if (picture.tagName === 'IMG') picture.style.setProperty('content', `url("${url}")`, 'important');
     else {

@@ -131,7 +131,11 @@ groupNameSpan.textContent = 'IT Dept';
 const gImg1 = new El('img', { src: 'https://scontent.example/g1.jpg' }, [], { width: 32, height: 32 });
 const gImg2 = new El('img', { src: 'https://scontent.example/g2.jpg' }, [], { width: 32, height: 32 });
 const groupBox = new El('div', {}, [gImg1, gImg2], { width: 52, height: 52 });
-const groupRow = new El('div', { role: 'row' }, [new El('a', { role: 'link', href: '/t/2', 'aria-current': 'page' }, [groupBox, groupNameSpan])]);
+const rowSeenImg = new El('img', { src: 'https://scontent.example/rseen1.jpg', alt: 'An' }, [], { width: 16, height: 16 });
+const rowSeenSvgImg = new El('image', { href: 'https://scontent.example/rseen2.jpg' }, [], { width: 16, height: 16 });
+const rowSeenSvg = new El('svg', { 'aria-label': 'Bình' }, [rowSeenSvgImg], { width: 16, height: 16 });
+const rowSeenWrap = new El('div', {}, [rowSeenImg, rowSeenSvg], { width: 34, height: 16 });
+const groupRow = new El('div', { role: 'row' }, [new El('a', { role: 'link', href: '/t/2', 'aria-current': 'page' }, [groupBox, groupNameSpan, rowSeenWrap])]);
 
 const nav = new El('div', { role: 'navigation' }, [personRow, groupRow]);
 const seenImg = new El('img', { src: 'https://scontent.example/seen.jpg', alt: 'Seen' }, [], { width: 14, height: 14 });
@@ -141,8 +145,11 @@ const headerImg = new El('img', { src: 'https://scontent.example/h.jpg' }, [], {
 const headerTitle = new El('h2');
 headerTitle.textContent = 'IT Dept';
 const header = new El('div', { 'data-fmess-ui': 'chat-header' }, [headerImg, headerTitle]);
+const detailsHeroImg = new El('img', { src: 'https://scontent.example/dhero.jpg', alt: 'IT Dept' }, [], { width: 80, height: 80 });
+const detailsMemberImg = new El('img', { src: 'https://scontent.example/dmem.jpg', alt: 'Chi' }, [], { width: 36, height: 36 });
+const details = new El('div', { 'data-fmess-ui': 'details' }, [detailsHeroImg, detailsMemberImg]);
 
-root.append(nav, log, header);
+root.append(nav, log, header, details);
 
 const doc = {
   documentElement: root,
@@ -191,6 +198,14 @@ check('composite group member imgs hidden', gImg1.getAttribute('data-fmess-avata
 check('group box SVG uses group glyph', decode(groupBox.style.getPropertyValue('--fmess-group-url').replace(/^url\("|"\)$/g, '')).includes('M1 17.2c0-.57'), null);
 check('active group chat header img also gets group glyph', decode(headerImg.style.getPropertyValue('content').replace(/^url\("|"\)$/g, '')).includes('M1 17.2c0-.57'), headerImg.style.getPropertyValue('content'));
 check('seen receipt (14px) uses light gray WDS pair', decode(seenImg.style.getPropertyValue('content').replace(/^url\("|"\)$/g, '')).includes('#EEEEEE'), null);
+const rowSeen1Svg = decode(rowSeenImg.style.getPropertyValue('content').replace(/^url\("|"\)$/g, ''));
+const rowSeen2Svg = decode(rowSeenSvgImg.getAttribute('href') ?? '');
+check('row seen-by wrapper is not collapsed as group avatar', !rowSeenWrap.hasAttribute('data-fmess-group-bg'), null);
+check('row seen-by imgs keep person silhouette (not group)', rowSeenImg.getAttribute('data-fmess-avatar') === 'initial' && rowSeenSvgImg.getAttribute('data-fmess-avatar') === 'initial' && rowSeen1Svg.includes('<circle') && !rowSeen1Svg.includes('M1 17.2c0-.57') && rowSeen2Svg.includes('<circle') && !rowSeen2Svg.includes('M1 17.2c0-.57'), [rowSeenImg.getAttribute('data-fmess-avatar'), rowSeenSvgImg.getAttribute('data-fmess-avatar')]);
+const detailsHeroSvg = decode(detailsHeroImg.style.getPropertyValue('content').replace(/^url\("|"\)$/g, ''));
+const detailsMemberSvg = decode(detailsMemberImg.style.getPropertyValue('content').replace(/^url\("|"\)$/g, ''));
+check('details group hero (80px) gets group glyph', detailsHeroSvg.includes('M1 17.2c0-.57'), null);
+check('details member (36px) gets person glyph', detailsMemberSvg.includes('<circle') && !detailsMemberSvg.includes('M1 17.2c0-.57'), null);
 
 // 4. Switch to dark mode -> refreshes palette
 root.setAttribute('data-fmess-dark', '');
