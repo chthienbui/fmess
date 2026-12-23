@@ -273,10 +273,14 @@ const ACTIONS = {
     return opened ? 'menu opened and closed' : 'no menu';
   },
   async select() {
-    const text = pick(messageTexts());
+    // Not a reply's quote: that is a button, to the message it quotes.
+    const text = pick(messageTexts().filter((el) => !el.closest('[role="button"]')));
     if (!text) return 'no text';
     // Along its first line (between two lines there is no text).
-    const box = text.getClientRects()[0] ?? text.getBoundingClientRect();
+    // The range's boxes are its lines; the element's own is one box for all.
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const box = [...range.getClientRects()].find((line) => line.width > 1) ?? text.getBoundingClientRect();
     getSelection().removeAllRanges();
     // The hand stops on the text before it presses (Teams' hover card lets go
     // of the text under its strip then, #76).
