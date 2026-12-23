@@ -105,6 +105,7 @@ class El {
   querySelector(sel) {
     const walk = (n) => {
       for (const ch of n.children) {
+        if (sel.startsWith('[data-fmess-ui="info"], ') && ['info', 'video-call', 'audio-call'].includes(ch.getAttribute('data-fmess-ui'))) return ch;
         if (sel === '[data-fmess-chat-row]' && ch.hasAttribute('data-fmess-chat-row')) return ch;
         if (sel === '[data-fmess-list]' && ch.hasAttribute('data-fmess-list')) return ch;
         if (sel === '[role="main"]' && ch.getAttribute('role') === 'main') return ch;
@@ -137,7 +138,9 @@ infoBtn.addEventListener('click', () => {
   if (detailsOpen) chatRowEl.append(detailsPane);
   else detailsPane.remove();
 });
-const header = new El('div', { 'data-fmess-ui': 'chat-header' }, [title, infoBtn]);
+// As Messenger's: the name and the buttons on one line, a pinned message under it.
+const headerLine = new El('div', {}, [new El('div', {}, [title]), new El('div', {}, [infoBtn])]);
+const header = new El('div', { 'data-fmess-ui': 'chat-header' }, [new El('div', {}, [headerLine]), new El('div')]);
 const log = new El('div', { role: 'log' });
 const detailsPane = new El('div', { 'data-fmess-ui': 'details' });
 const chatPane = new El('div', {}, [header, log]);
@@ -193,7 +196,8 @@ check('desktop 900px has no data-fmess-compact', !root.hasAttribute('data-fmess-
 win.innerWidth = 430;
 dispatchWin('resize');
 check('narrow 430px enters compact chat view', root.getAttribute('data-fmess-compact') === 'chat', root.getAttribute('data-fmess-compact'));
-const backBtn = header.children.find((c) => c.className === 'fmess-compact-back');
+const backBtn = headerLine.children.find((c) => c.className === 'fmess-compact-back');
+check('the back button is first on the name\'s line', headerLine.children[0] === backBtn && Boolean(backBtn), header.children.map((c) => c.className));
 check('compact back button injected when no native back button', Boolean(backBtn) && !backBtn.hidden, backBtn?.hidden);
 
 // 3. Click back button -> switches to list view
