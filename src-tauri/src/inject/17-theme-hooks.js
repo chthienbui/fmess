@@ -182,7 +182,8 @@
   // found by its icon) and picks the same emoji there, which also takes the
   // reaction back if it is already yours; an emoji the picker doesn't show
   // just closes it.
-  const REACT_ICON = 'M111 203a9.5';
+  // Its icon as Facebook drew it until December 2026, and since.
+  const REACT_ICONS = ['M111 203a9.5', 'M13.5 10a1.5'];
   // Messenger's emoji URLs carry a checksum, so they are learnt from the
   // pictures it shows (its reaction picker has these six); one not seen yet
   // is written as text.
@@ -210,9 +211,10 @@
     return quickReactions.list;
   };
   const reactButton = (row) =>
-    [...row.querySelectorAll('[role="toolbar"] [role="button"]')].find((button) =>
-      button.querySelector('svg path')?.getAttribute('d')?.startsWith(REACT_ICON),
-    );
+    [...row.querySelectorAll('[role="toolbar"] [role="button"]')].find((button) => {
+      const path = button.querySelector('svg path')?.getAttribute('d') ?? '';
+      return REACT_ICONS.some((start) => path.startsWith(start));
+    });
   const addQuickReactions = (row) => {
     const list = quickReactionList();
     const react = list.length && reactButton(row);
