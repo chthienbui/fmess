@@ -282,9 +282,12 @@ const ACTIONS = {
     // of the text under its strip then, #76).
     await input([{ move: [box.x + 1, box.y + box.height / 2] }]);
     await sleep(350);
-    // The card's own buttons may lie on the text (as in Teams): a press there
-    // is for them.
-    if (document.elementFromPoint(box.x + 1, box.y + box.height / 2)?.closest('[role="toolbar"] [role="button"]')) return 'under a message\'s buttons';
+    // Something else may lie on the text: a card's own buttons (as in Teams),
+    // the pinned message under the chat's header. A press there is for them.
+    // (Not a card's empty strip: that must let the text be selected.)
+    const over = document.elementFromPoint(box.x + 2, box.y + box.height / 2);
+    if (over?.closest('[role="toolbar"] [role="button"]')) return "under a message's buttons";
+    if (!text.contains(over) && !over?.closest('[role="toolbar"]')) return 'covered';
     await input([{ drag: [box.x + 1, box.y + box.height / 2, box.right - 1, box.y + box.height / 2] }]);
     await sleep(700);
     const selected = String(getSelection()).trim().length;
