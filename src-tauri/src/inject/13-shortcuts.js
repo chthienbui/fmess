@@ -61,7 +61,8 @@
     #${HELP} button:hover { background: rgba(128, 128, 128, 0.2); }
     #${HELP} dl { margin: 0; }
     #${HELP} dl > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; }
-    #${HELP} dt, #${HELP} dd { margin: 0; }
+    /* Facebook gives dt and dd dark colours of its own. */
+    #${HELP} dt, #${HELP} dd { margin: 0; color: inherit; }
     #${HELP} dd { display: flex; flex: none; gap: 4px; }
     #${HELP} kbd { min-width: 14px; padding: 1px 7px; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 5px; background: rgba(128, 128, 128, 0.12); color: inherit; font: inherit; font-size: 12px; text-align: center; white-space: pre; }
     html[data-fmess-dark] #${HELP} { color: #e4e6eb; }
