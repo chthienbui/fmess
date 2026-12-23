@@ -205,6 +205,11 @@ After a quick-reaction click the message row (`[data-scope="messages_table"]`) c
 Messenger's own actions close once a reaction is picked. Hide it with `visibility`, not
 `display: none`: Messenger's picker is anchored to the react button while fMess picks.
 
+Once the pointer rests (150 ms) in a message's actions but on none of their buttons, the
+actions' `[role="toolbar"]` carries `data-fmess-rested`. A theme whose card has a
+see-through part to keep it while the pointer goes up to it (Teams' bridge) lets the
+pointer through there then, so the text under it can be selected (#76).
+
 ## A message's hover actions
 
 No marks; found by structure and icons (2026-11-02):

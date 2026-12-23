@@ -183,6 +183,7 @@ pub fn run<R: Runtime>(app: AppHandle<R>) {
 ///   {"click": [x, y]}, {"click": [x, y], "count": 2}  (a double click)
 ///   {"rightClick": [x, y]}                             (the context menu)
 ///   {"drag": [x1, y1, x2, y2]}                         (selects text)
+///   {"move": [x, y]}                                   (the pointer, no button)
 ///   {"wheel": [x, y], "deltaX": 0, "deltaY": -120}     (Windows; or [x, y, dx, dy])
 ///   {"type": "text"}, {"key": "Escape"} (also Enter, Tab, Backspace, etc.)
 ///   optional "modifiers": ["Control", "Shift", "Alt", "Meta"] (Windows)
@@ -245,6 +246,7 @@ unsafe fn send_input(view: *mut objc2::runtime::AnyObject, ns_window: *mut objc2
     const MOUSE_UP: usize = 2;
     const RIGHT_MOUSE_DOWN: usize = 3;
     const RIGHT_MOUSE_UP: usize = 4;
+    const MOUSE_MOVED: usize = 5;
     const MOUSE_DRAGGED: usize = 6;
     const KEY_DOWN: usize = 10;
     const KEY_UP: usize = 11;
@@ -282,6 +284,7 @@ unsafe fn send_input(view: *mut objc2::runtime::AnyObject, ns_window: *mut objc2
         match kind {
             MOUSE_DOWN => msg_send![view, mouseDown: event],
             MOUSE_UP => msg_send![view, mouseUp: event],
+            MOUSE_MOVED => msg_send![view, mouseMoved: event],
             MOUSE_DRAGGED => msg_send![view, mouseDragged: event],
             RIGHT_MOUSE_DOWN => msg_send![view, rightMouseDown: event],
             RIGHT_MOUSE_UP => msg_send![view, rightMouseUp: event],
@@ -324,6 +327,8 @@ unsafe fn send_input(view: *mut objc2::runtime::AnyObject, ns_window: *mut objc2
         } else if let [x, y] = numbers(&step["rightClick"])[..] {
             mouse(RIGHT_MOUSE_DOWN, at(x, y), 1);
             mouse(RIGHT_MOUSE_UP, at(x, y), 1);
+        } else if let [x, y] = numbers(&step["move"])[..] {
+            mouse(MOUSE_MOVED, at(x, y), 0);
         } else if let [x1, y1, x2, y2] = numbers(&step["drag"])[..] {
             mouse(MOUSE_DOWN, at(x1, y1), 1);
             for i in 1..=10 {
@@ -576,6 +581,8 @@ fn cdp_commands_for_steps(steps: &[serde_json::Value]) -> std::collections::VecD
                 &mut out,
                 json!({ "type": "mouseReleased", "x": x, "y": y, "button": "right", "buttons": 0, "clickCount": 1, "modifiers": modifiers }),
             );
+        } else if let [x, y] = numbers(&step["move"])[..] {
+            push_mouse(&mut out, json!({ "type": "mouseMoved", "x": x, "y": y, "modifiers": modifiers }));
         } else if let [x1, y1, x2, y2] = numbers(&step["drag"])[..] {
             push_mouse(&mut out, json!({ "type": "mouseMoved", "x": x1, "y": y1, "modifiers": modifiers }));
             push_mouse(
