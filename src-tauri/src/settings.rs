@@ -35,7 +35,7 @@ pub struct Settings {
     pub mac_calls: bool,
     /// Don't let people see that you're typing.
     pub block_typing: bool,
-    /// Show initials in place of people's pictures.
+    /// Show coloured placeholders in place of people's pictures.
     pub hide_avatars: bool,
     /// Mask message text, names and media, for screenshots and screen sharing.
     pub redact_mode: bool,
