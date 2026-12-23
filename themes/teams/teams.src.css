@@ -1337,6 +1337,12 @@ html[data-fmess-chats] [role="main"] [role="toolbar"] > [role="presentation"] > 
     right: -8px;
   }
 }
+/* Text under the bridge can be selected: once the pointer rests there, off
+   the card's buttons, it isn't on its way to the card, and the bridge lets
+   it through (fMess's data-fmess-rested). */
+html[data-fmess-chats] [role="main"] [role="toolbar"][data-fmess-rested] > [role="presentation"] > [role="presentation"]:has([role="button"])::before {
+  display: none;
+}
 /* The card hangs over the message above, and each message sits in a box of
    its own stacking (position: relative; z-index: 0) that the message above
    paints over, so the pointer reached that message instead of the card,

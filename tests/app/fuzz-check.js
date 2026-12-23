@@ -273,22 +273,31 @@ const ACTIONS = {
     return opened ? 'menu opened and closed' : 'no menu';
   },
   async select() {
-    const text = pick(messageTexts());
+    // Not a reply's quote: that is a button, to the message it quotes.
+    const text = pick(messageTexts().filter((el) => !el.closest('[role="button"]')));
     if (!text) return 'no text';
     // Along its first line (between two lines there is no text).
-    const box = text.getClientRects()[0] ?? text.getBoundingClientRect();
+    // The range's boxes are its lines; the element's own is one box for all.
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const box = [...range.getClientRects()].find((line) => line.width > 1) ?? text.getBoundingClientRect();
     getSelection().removeAllRanges();
+    // The hand stops on the text before it presses (Teams' hover card lets go
+    // of the text under its strip then, #76).
+    await input([{ move: [box.x + 1, box.y + box.height / 2] }]);
+    await sleep(350);
+    // Something else may lie on the text: a card's own buttons (as in Teams),
+    // the pinned message under the chat's header. A press there is for them.
+    // (Not a card's empty strip: that must let the text be selected.)
+    const over = document.elementFromPoint(box.x + 2, box.y + box.height / 2);
+    if (over?.closest('[role="toolbar"] [role="button"]')) return "under a message's buttons";
+    if (!text.contains(over) && !over?.closest('[role="toolbar"]')) return 'covered';
     await input([{ drag: [box.x + 1, box.y + box.height / 2, box.right - 1, box.y + box.height / 2] }]);
     await sleep(700);
     const selected = String(getSelection()).trim().length;
     getSelection().removeAllRanges();
     const hit = document.elementFromPoint(box.x + 2, box.y + box.height / 2);
-    // Teams' hover card hangs in a strip across the chat (its bridge, so the
-    // card stays while the pointer goes up to it): text under it can't be
-    // dragged across while the card shows.
-    if (!selected && hit?.closest('[role="toolbar"]') && document.getElementById('fmess-theme')?.textContent.includes('A bridge to the card')) {
-      known("Teams: text under a message's hover card strip can't be selected while the card shows");
-    } else if (!selected) {
+    if (!selected) {
       const keyboard = document.activeElement?.getAttribute('role') ?? document.activeElement?.tagName;
       await violate('message text can be selected', `nothing selected: ${text.getClientRects().length} line(s) at y ${Math.round(box.y)}, pointer on ${text.contains(hit) ? 'the text' : hit?.tagName}, user-select ${getComputedStyle(text).webkitUserSelect}, keyboard on ${keyboard}, in a dialog: ${Boolean(text.closest('[role="dialog"]'))}`);
     }
@@ -303,7 +312,8 @@ const ACTIONS = {
   async reload() {
     state.reloading = true;
     save();
-    setTimeout(() => location.reload(), 200);
+    // fMess asks for the answer twice a second: it must see "again" first.
+    setTimeout(() => location.reload(), 1500);
     return 'again';
   },
   // Only in a whitelisted chat.
