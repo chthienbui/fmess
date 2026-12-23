@@ -137,8 +137,15 @@ pub fn register_app_id<R: Runtime>(app: &AppHandle<R>, name: &str) {
     name_app_id(app, name);
 }
 
+/// Refreshes the AppUserModelId notification icon and name on Windows.
+#[cfg(windows)]
+pub fn refresh_icon<R: Runtime>(app: &AppHandle<R>) {
+    let settings = settings::current(app);
+    name_app_id(app, settings.app_name());
+}
+
 /// Writes the app ID's name and icon where Windows reads them for each
-/// notification; called again when the App name changes in Settings.
+/// notification; called again when the App name or icon changes in Settings.
 #[cfg(windows)]
 pub fn name_app_id<R: Runtime>(app: &AppHandle<R>, name: &str) {
     use windows_sys::Win32::System::Registry::{
@@ -150,7 +157,11 @@ pub fn name_app_id<R: Runtime>(app: &AppHandle<R>, name: &str) {
     let icon = app.path().app_data_dir().ok().map(|dir| dir.join("notification-icon.png"));
     if let Some(icon) = &icon {
         let _ = icon.parent().map(std::fs::create_dir_all);
-        let _ = std::fs::write(icon, include_bytes!("../icons/128x128@2x.png"));
+        if let Some(png) = crate::icon::notification_png(app) {
+            let _ = std::fs::write(icon, png);
+        } else {
+            let _ = std::fs::write(icon, include_bytes!("../icons/128x128@2x.png"));
+        }
     }
     unsafe {
         let mut key: HKEY = std::ptr::null_mut();
