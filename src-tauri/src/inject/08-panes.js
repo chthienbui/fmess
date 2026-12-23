@@ -237,6 +237,13 @@
     compactView = 'chat';
     compactOpened = performance.now();
   };
+  // Search's field is in the list: a narrow window showing a chat goes back to
+  // the list first (Ctrl+K, a theme's search box).
+  const showCompactList = () => {
+    if (compactView !== 'chat') return;
+    compactView = 'list';
+    syncCompact();
+  };
   const syncCompact = () => {
     const root = document.documentElement;
     if (!root) return;

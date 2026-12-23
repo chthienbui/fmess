@@ -10,6 +10,7 @@
     [...document.querySelectorAll('[role="grid"] [role="row"] a[href*="/messages/"]')].filter(isVisible);
   const shortcuts = {
     search() {
+      showCompactList();
       const inputs = [...document.querySelectorAll('input[type="search"]')];
       // A theme may fold the chat list's field away until it is used (see the
       // search box below).
