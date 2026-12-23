@@ -84,6 +84,7 @@ class El {
         else if (sel.includes(':not([data-fmess-avatar])') && !ch.hasAttribute('data-fmess-avatar') && ch.matches('img:not([src*="emoji.php"]), svg image')) out.push(ch);
         else if (sel === 'img:not([src*="emoji.php"]), svg image' && ch.matches(sel)) out.push(ch);
         else if (sel === 'h1, h2, h3' && /^H[123]$/.test(ch.tagName)) out.push(ch);
+        else if (sel === 'a[href*="/t/"]' && ch.tagName === 'A' && ch.getAttribute('href')?.includes('/t/')) out.push(ch);
         walk(ch);
       }
     };
@@ -165,12 +166,13 @@ class FakeObserver {
 }
 const privacy = { hideAvatars: false };
 const withRoot = (fn) => fn(root);
+let tick = null;
 const factory = new Function(
   'document', 'MutationObserver', 'requestAnimationFrame', 'cancelAnimationFrame',
   'setInterval', 'clearInterval', 'privacy', 'withRoot',
   `${block}\nreturn { initialPicture, avatarColorPair, setHideAvatars, refreshAllAvatars };`,
 );
-const api = factory(doc, FakeObserver, (cb) => (cb(), 1), () => {}, () => 1, () => {}, privacy, withRoot);
+const api = factory(doc, FakeObserver, (cb) => (cb(), 1), () => {}, (cb) => ((tick = cb), 1), () => {}, privacy, withRoot);
 
 const decode = (url) => decodeURIComponent(url.replace(/^data:image\/svg\+xml,/, ''));
 const results = [];
@@ -218,6 +220,24 @@ api.setHideAvatars(false);
 check('uncover clears person inline content', personImg.style.getPropertyValue('content') === '', personImg.style.getPropertyValue('content'));
 check('uncover clears group container marker', !groupBox.hasAttribute('data-fmess-group-bg'), null);
 check('uncover clears group hidden attrs', !gImg1.hasAttribute('data-fmess-avatar') && !gImg2.hasAttribute('data-fmess-avatar'), null);
+
+// 6. A group with one picture, asked about before Messenger's modules are there
+const soloImg = new El('img', { src: 'https://scontent.example/solo.jpg' }, [], { width: 48, height: 48 });
+const soloName = new El('span', { dir: 'auto' });
+soloName.textContent = 'Lớp 12A';
+nav.append(new El('div', { role: 'row' }, [new El('a', { role: 'link', href: '/t/3' }, [soloImg, soloName])]));
+const soloIsGroup = () => decode(soloImg.style.getPropertyValue('content').replace(/^url\("|"\)$/g, '')).includes('M1 17.2c0-.57');
+api.setHideAvatars(true);
+check('a group not known yet shows as a person', !soloIsGroup(), null);
+const modules = {
+  LSMessagingThreadTypeUtil: { isGroup: (type) => type === 'group' },
+  ReQL: { fromTableAscending: () => ({ getKeyRange: (key) => key }), firstAsync: async ([, id]) => ({ threadType: id === 3 ? 'group' : 'person' }) },
+  LSDatabaseSingleton: { LSDatabaseSingleton: Promise.resolve({ tables: { threads: {} } }) },
+};
+globalThis.window = { require: (name) => modules[name] };
+tick();
+await new Promise((resolve) => setTimeout(resolve, 20));
+check('it is asked again once the modules are there', soloIsGroup(), null);
 
 console.log(results.join('\n'));
 if (results.some((r) => r.startsWith('FAIL'))) process.exit(1);

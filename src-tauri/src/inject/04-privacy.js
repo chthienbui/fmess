@@ -131,30 +131,42 @@
   };
   const groupByThreadId = new Map();
   const groupLookups = new Set();
+  // Asked before Messenger's modules (or the chat) were there: asked again
+  // each second, for a minute.
+  const groupsToAsk = new Map();
+  const ASK_TIMES = 60;
   const threadIdFromHref = (href) => href?.match(/\/t\/(\d+)/)?.[1] ?? null;
   const checkThreadGroup = (id) => {
     if (!id || groupByThreadId.has(id) || groupLookups.has(id)) return;
+    const askAgain = () => {
+      const left = (groupsToAsk.get(id) ?? ASK_TIMES) - 1;
+      groupsToAsk.set(id, left);
+      if (left > 0) groupLookups.delete(id);
+    };
     groupLookups.add(id);
     try {
       const req = typeof window !== 'undefined' && typeof window.require === 'function' ? window.require : null;
       const util = req?.('LSMessagingThreadTypeUtil');
       const ReQL = req?.('ReQL');
       const dbPromise = req?.('LSDatabaseSingleton')?.LSDatabaseSingleton;
-      if (!util?.isGroup || !ReQL?.firstAsync || !dbPromise) return;
+      if (!util?.isGroup || !ReQL?.firstAsync || !dbPromise) return askAgain();
       Promise.resolve(dbPromise)
         .then((db) => {
-          if (!db?.tables?.threads) return null;
           const v = BigInt(id);
           const key = [Number(v >> 32n), Number(v & 0xffffffffn)];
           return ReQL.firstAsync(ReQL.fromTableAscending(db.tables.threads).getKeyRange(key));
         })
         .then((thread) => {
-          const isGroup = Boolean(thread && util.isGroup(thread.threadType));
+          if (!thread) return askAgain();
+          const isGroup = Boolean(util.isGroup(thread.threadType));
           groupByThreadId.set(id, isGroup);
-          if (isGroup && privacy.hideAvatars) refreshAllAvatars();
+          groupsToAsk.delete(id);
+          if (isGroup) refreshSoon();
         })
-        .catch(() => {});
-    } catch {}
+        .catch(askAgain);
+    } catch {
+      askAgain();
+    }
   };
   const isThreadGroup = (id) => {
     if (!id) return false;
@@ -250,6 +262,8 @@
     clearGroupContainers(document);
     coverPicturesIn(document);
   };
+  let refreshFrame = 0;
+  const refreshSoon = () => (refreshFrame ||= requestAnimationFrame(() => ((refreshFrame = 0), refreshAllAvatars())));
   // New pictures are looked at in the frame they arrive in; a picture not
   // laid out yet (no size) waits for the next look. Facebook may also give a
   // picture already looked at another source (or another person): it is
@@ -258,29 +272,25 @@
   let pictureFrame = 0;
   let lastAvatarDark = isAvatarDark();
   const avatarWatcher = new MutationObserver((records) => {
-    let modeChanged = false;
-    for (const { type, target, attributeName } of records) {
-      if (type !== 'attributes') continue;
-      if (target === document.documentElement && (attributeName === 'data-fmess-dark' || attributeName === 'class')) {
-        const nowDark = isAvatarDark();
-        if (nowDark !== lastAvatarDark) {
-          lastAvatarDark = nowDark;
-          modeChanged = true;
-        }
-        continue;
-      }
-      if (!target.hasAttribute?.(AVATAR)) continue;
+    for (const { type, target } of records) {
+      if (type !== 'attributes' || !target.hasAttribute?.(AVATAR)) continue;
       const source = target.getAttribute('href') ?? target.getAttribute('src') ?? '';
       if (source.startsWith('data:image/svg+xml')) continue;
       if (target.hasAttribute('data-fmess-href')) target.setAttribute('data-fmess-href', source);
       target.removeAttribute(AVATAR);
     }
-    if (modeChanged) {
-      pictureFrame ||= requestAnimationFrame(() => ((pictureFrame = 0), refreshAllAvatars()));
-    } else {
-      pictureFrame ||= requestAnimationFrame(() => ((pictureFrame = 0), coverPicturesIn(document)));
-    }
+    pictureFrame ||= requestAnimationFrame(() => ((pictureFrame = 0), coverPicturesIn(document)));
   });
+  // Light or dark is on the page's root alone: watching every element's class
+  // would run on each hover.
+  const syncAvatarMode = () => {
+    const nowDark = isAvatarDark();
+    if (nowDark === lastAvatarDark) return false;
+    lastAvatarDark = nowDark;
+    refreshAllAvatars();
+    return true;
+  };
+  const avatarModeWatcher = new MutationObserver(syncAvatarMode);
   let avatarTimer = 0;
   const setHideAvatars = (hide) => {
     if (hide === privacy.hideAvatars) return;
@@ -288,26 +298,18 @@
     lastAvatarDark = isAvatarDark();
     withRoot((root) => root.toggleAttribute(AVATARS_HIDDEN, hide));
     avatarWatcher.disconnect();
+    avatarModeWatcher.disconnect();
     clearInterval(avatarTimer);
     cancelAnimationFrame(pictureFrame);
     pictureFrame = 0;
     if (hide) {
-      withRoot((root) =>
-        avatarWatcher.observe(root, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ['src', 'href', 'data-fmess-dark', 'class'],
-        }),
-      );
+      withRoot((root) => {
+        avatarWatcher.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
+        avatarModeWatcher.observe(root, { attributes: true, attributeFilter: ['data-fmess-dark', 'class'] });
+      });
       avatarTimer = setInterval(() => {
-        const nowDark = isAvatarDark();
-        if (nowDark !== lastAvatarDark) {
-          lastAvatarDark = nowDark;
-          refreshAllAvatars();
-        } else {
-          coverPicturesIn(document);
-        }
+        for (const id of [...groupsToAsk.keys()]) checkThreadGroup(id);
+        if (!syncAvatarMode()) coverPicturesIn(document);
       }, 1000);
       coverPicturesIn(document);
     } else {
