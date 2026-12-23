@@ -308,7 +308,8 @@ const ACTIONS = {
   async reload() {
     state.reloading = true;
     save();
-    setTimeout(() => location.reload(), 200);
+    // fMess asks for the answer twice a second: it must see "again" first.
+    setTimeout(() => location.reload(), 1500);
     return 'again';
   },
   // Only in a whitelisted chat.
