@@ -211,6 +211,15 @@
     }
     return null;
   };
+  // The header's first line: the box that holds both the name and the buttons.
+  // The header itself stacks its lines (the chat's, then a pinned message), so
+  // a button put straight into it would take a line of its own.
+  const headerLine = (header) => {
+    const title = header.querySelector('h1, h2, h3');
+    let line = title && header.querySelector('[data-fmess-ui="info"], [data-fmess-ui="video-call"], [data-fmess-ui="audio-call"]');
+    while (line && line !== header && !line.contains(title)) line = line.parentElement;
+    return line || header;
+  };
   const visibleOverlay = () =>
     [...document.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')].some((el) => {
       const box = el.getBoundingClientRect();
@@ -273,9 +282,8 @@
     if (compactView === 'chat' && header) {
       const hasNative = Boolean(nativeBackButton(header));
       compactBack.hidden = hasNative;
-      if (!hasNative && compactBack.parentElement !== header) {
-        header.prepend(compactBack);
-      }
+      const line = headerLine(header);
+      if (!hasNative && compactBack.parentElement !== line) line.prepend(compactBack);
     } else {
       compactBack.hidden = true;
     }
