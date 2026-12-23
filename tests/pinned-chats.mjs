@@ -383,6 +383,7 @@ check(
     useContext: () => true,
     useSyncExternalStore: (_sub, snap) => snap(),
     useMemo: (fn) => fn(),
+    useLayoutEffect: () => {},
     Suspense: () => null,
     Component: class {},
   };
