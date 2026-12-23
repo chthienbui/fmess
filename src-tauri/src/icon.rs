@@ -8,6 +8,8 @@
 
 #[cfg(target_os = "macos")]
 use std::borrow::Cow;
+#[cfg(windows)]
+use std::path::Path;
 use std::{fs, path::PathBuf};
 
 use tauri::{image::Image, AppHandle, Manager, Runtime, WebviewWindow};
@@ -21,6 +23,12 @@ use crate::{
 /// Larger than any icon needs to be. The picture also goes into the script of
 /// every page load, for the loading screen, so it must stay small.
 const MAX_CUSTOM_SIZE: usize = 1024 * 1024;
+#[cfg(windows)]
+const SMALL_MAX: u32 = 256;
+#[cfg(windows)]
+const ICO_SIZES: &[u32] = &[16, 24, 32, 48, 64, 256];
+#[cfg(any(windows, test))]
+const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
 
 /// The icon at 256 (windows, tray) and 512 (Dock; none is the installed one).
 /// Themes the user adds, and Messenger's own look, get fMess's.
@@ -58,10 +66,253 @@ pub fn custom<R: Runtime>(app: &AppHandle<R>) -> Option<Vec<u8>> {
     settings::current(app).custom_icon.then(|| fs::read(custom_path(app)?).ok()).flatten()
 }
 
-fn small<R: Runtime>(app: &AppHandle<R>) -> Option<Image<'static>> {
-    custom(app)
-        .and_then(|bytes| Image::from_bytes(&bytes).ok())
-        .or_else(|| Image::from_bytes(icon(theme(app).as_deref()).0).ok())
+/// Stable 64-bit FNV-1a hash for naming cached taskbar `.ico` files.
+#[cfg(any(windows, test))]
+fn fnv1a_64(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &byte in bytes {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+/// Downsamples/fits an RGBA image into a square `size x size` transparent
+/// canvas using premultiplied-alpha filtering so edges stay clean.
+#[cfg(any(windows, test))]
+fn resize_rgba(rgba: &[u8], src_w: u32, src_h: u32, size: u32) -> Vec<u8> {
+    let mut out = vec![0u8; (size * size * 4) as usize];
+    if src_w == 0 || src_h == 0 || size == 0 || rgba.len() < (src_w as usize * src_h as usize * 4) {
+        return out;
+    }
+    if src_w == size && src_h == size {
+        out.copy_from_slice(&rgba[..(size * size * 4) as usize]);
+        return out;
+    }
+
+    // Fit preserving aspect ratio, centered in the square canvas.
+    let scale = (f64::from(size) / f64::from(src_w)).min(f64::from(size) / f64::from(src_h));
+    let dst_w = (f64::from(src_w) * scale).max(1.0);
+    let dst_h = (f64::from(src_h) * scale).max(1.0);
+    let off_x = (f64::from(size) - dst_w) * 0.5;
+    let off_y = (f64::from(size) - dst_h) * 0.5;
+    let inv_scale = 1.0 / scale;
+
+    for dy in 0..size {
+        let sy0 = (f64::from(dy) - off_y) * inv_scale;
+        let sy1 = (f64::from(dy + 1) - off_y) * inv_scale;
+        if sy1 <= 0.0 || sy0 >= f64::from(src_h) {
+            continue;
+        }
+        let y_start = sy0.max(0.0);
+        let y_end = sy1.min(f64::from(src_h));
+        let iy0 = y_start.floor() as u32;
+        let iy1 = (y_end.ceil() as u32).min(src_h);
+
+        for dx in 0..size {
+            let sx0 = (f64::from(dx) - off_x) * inv_scale;
+            let sx1 = (f64::from(dx + 1) - off_x) * inv_scale;
+            if sx1 <= 0.0 || sx0 >= f64::from(src_w) {
+                continue;
+            }
+            let x_start = sx0.max(0.0);
+            let x_end = sx1.min(f64::from(src_w));
+            let ix0 = x_start.floor() as u32;
+            let ix1 = (x_end.ceil() as u32).min(src_w);
+
+            let (mut pr, mut pg, mut pb, mut pa, mut wsum) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+            for sy in iy0..iy1 {
+                let wy = (f64::from(sy + 1).min(y_end) - f64::from(sy).max(y_start)).max(0.0);
+                if wy <= 0.0 {
+                    continue;
+                }
+                for sx in ix0..ix1 {
+                    let wx = (f64::from(sx + 1).min(x_end) - f64::from(sx).max(x_start)).max(0.0);
+                    let w = wx * wy;
+                    if w <= 0.0 {
+                        continue;
+                    }
+                    let idx = ((sy * src_w + sx) * 4) as usize;
+                    let a = f64::from(rgba[idx + 3]) / 255.0;
+                    pr += f64::from(rgba[idx]) * a * w;
+                    pg += f64::from(rgba[idx + 1]) * a * w;
+                    pb += f64::from(rgba[idx + 2]) * a * w;
+                    pa += a * w;
+                    wsum += w;
+                }
+            }
+
+            if wsum > 0.0 && pa > 0.0 {
+                let out_idx = ((dy * size + dx) * 4) as usize;
+                let a = (pa / wsum).clamp(0.0, 1.0);
+                out[out_idx] = (pr / pa).round().clamp(0.0, 255.0) as u8;
+                out[out_idx + 1] = (pg / pa).round().clamp(0.0, 255.0) as u8;
+                out[out_idx + 2] = (pb / pa).round().clamp(0.0, 255.0) as u8;
+                out[out_idx + 3] = (a * 255.0).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    out
+}
+
+/// Encodes an RGBA image into a multi-resolution 32-bit BGRA DIB `.ico`.
+#[cfg(any(windows, test))]
+fn encode_ico(image: &Image<'_>, sizes: &[u32]) -> Vec<u8> {
+    let mut frames: Vec<(u32, Vec<u8>)> = Vec::with_capacity(sizes.len());
+    for &size in sizes {
+        if size == 0 || size > 256 {
+            continue;
+        }
+        let rgba = resize_rgba(image.rgba(), image.width(), image.height(), size);
+        let mask_row_bytes = size.div_ceil(32) * 4;
+        let mask_len = (mask_row_bytes * size) as usize;
+        let pixel_bytes = (size * size * 4) as usize;
+        let mut frame = Vec::with_capacity(40 + pixel_bytes + mask_len);
+
+        // BITMAPINFOHEADER (40 bytes)
+        frame.extend_from_slice(&40u32.to_le_bytes());
+        frame.extend_from_slice(&(size as i32).to_le_bytes());
+        frame.extend_from_slice(&((size * 2) as i32).to_le_bytes()); // XOR + AND mask height
+        frame.extend_from_slice(&1u16.to_le_bytes()); // planes
+        frame.extend_from_slice(&32u16.to_le_bytes()); // bit count
+        frame.extend_from_slice(&0u32.to_le_bytes()); // BI_RGB
+        frame.extend_from_slice(&((pixel_bytes + mask_len) as u32).to_le_bytes());
+        frame.extend_from_slice(&[0u8; 16]); // pels/m & colors
+
+        // Bottom-up BGRA pixels
+        for y in (0..size).rev() {
+            let row = (y * size * 4) as usize;
+            for x in 0..size {
+                let idx = row + (x * 4) as usize;
+                frame.push(rgba[idx + 2]);
+                frame.push(rgba[idx + 1]);
+                frame.push(rgba[idx]);
+                frame.push(rgba[idx + 3]);
+            }
+        }
+
+        // Bottom-up 1-bit AND mask (1 = transparent pixel)
+        for y in (0..size).rev() {
+            let row = (y * size * 4) as usize;
+            let mut mask_row = vec![0u8; mask_row_bytes as usize];
+            for x in 0..size {
+                let a = rgba[row + (x * 4 + 3) as usize];
+                if a == 0 {
+                    mask_row[(x / 8) as usize] |= 0x80 >> (x % 8);
+                }
+            }
+            frame.extend_from_slice(&mask_row);
+        }
+
+        frames.push((size, frame));
+    }
+
+    let count = frames.len() as u16;
+    let mut ico = Vec::new();
+    // ICONDIR (6 bytes)
+    ico.extend_from_slice(&0u16.to_le_bytes()); // reserved
+    ico.extend_from_slice(&1u16.to_le_bytes()); // type: ICO
+    ico.extend_from_slice(&count.to_le_bytes());
+
+    let mut offset: u32 = 6 + u32::from(count) * 16;
+    for (size, data) in &frames {
+        let dim = if *size >= 256 { 0u8 } else { *size as u8 };
+        ico.push(dim); // width
+        ico.push(dim); // height
+        ico.push(0); // color count
+        ico.push(0); // reserved
+        ico.extend_from_slice(&1u16.to_le_bytes()); // planes
+        ico.extend_from_slice(&32u16.to_le_bytes()); // bit count
+        ico.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        ico.extend_from_slice(&offset.to_le_bytes());
+        offset += data.len() as u32;
+    }
+
+    for (_, data) in &frames {
+        ico.extend_from_slice(data);
+    }
+    ico
+}
+
+/// Encodes RGBA pixels as a PNG (Windows toasts read their icon from a PNG).
+#[cfg(any(windows, test))]
+fn encode_png(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut buf, width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().ok()?;
+        writer.write_image_data(rgba).ok()?;
+    }
+    Some(buf)
+}
+
+fn cap_small(image: Image<'static>) -> Image<'static> {
+    #[cfg(windows)]
+    {
+        if image.width() > SMALL_MAX || image.height() > SMALL_MAX {
+            let rgba = resize_rgba(image.rgba(), image.width(), image.height(), SMALL_MAX);
+            return Image::new_owned(rgba, SMALL_MAX, SMALL_MAX);
+        }
+    }
+    image
+}
+
+struct ActiveIcon {
+    #[cfg_attr(not(windows), allow(dead_code))]
+    key: Option<String>,
+    image: Image<'static>,
+    #[cfg_attr(not(windows), allow(dead_code))]
+    png: Option<Vec<u8>>,
+}
+
+/// Returns the active icon variant key (`None` for the default installed fMess
+/// icon, `Some(theme)` for a built-in theme icon, or `Some("custom.<hash>")`
+/// for a chosen picture), window/tray image, and optional notification PNG.
+fn active_icon<R: Runtime>(app: &AppHandle<R>) -> Option<ActiveIcon> {
+    if let Some(bytes) = custom(app) {
+        if let Ok(image) = Image::from_bytes(&bytes) {
+            #[cfg(windows)]
+            let key = Some(format!("custom.{:016x}", fnv1a_64(&bytes)));
+            #[cfg(not(windows))]
+            let key = Some("custom".to_string());
+            // A custom .ico (or any non-PNG) is converted, so toasts can show it.
+            #[cfg(windows)]
+            let png = if bytes.starts_with(PNG_MAGIC) {
+                Some(bytes)
+            } else {
+                let small = cap_small(image.clone());
+                encode_png(small.rgba(), small.width(), small.height())
+            };
+            #[cfg(not(windows))]
+            let png = None;
+            return Some(ActiveIcon { key, image: cap_small(image), png });
+        }
+    }
+    let theme_name = theme(app);
+    let bytes = icon(theme_name.as_deref()).0;
+    let image = Image::from_bytes(bytes).ok()?;
+    let key = match theme_name.as_deref() {
+        Some(name @ ("zalo" | "whatsapp" | "teams")) => Some(name.to_string()),
+        _ => None,
+    };
+    let png = key.is_some().then(|| bytes.to_vec());
+    Some(ActiveIcon { key, image: cap_small(image), png })
+}
+
+/// The active icon's variant key (`default` for fMess's own) and PNG bytes for
+/// Windows notifications (`None` bytes: keep the default icon). The key names
+/// the file, so Windows sees a new path, not a cached icon, when it changes.
+#[cfg(windows)]
+pub fn notification_icon<R: Runtime>(app: &AppHandle<R>) -> (String, Option<Vec<u8>>) {
+    match active_icon(app) {
+        Some(active) => match active.png {
+            Some(png) => (active.key.unwrap_or_else(|| "default".to_string()), Some(png)),
+            None => ("default".to_string(), None),
+        },
+        None => ("default".to_string(), None),
+    }
 }
 
 /// The Dock's icon; none is the installed one.
@@ -127,16 +378,176 @@ pub fn reset_app_icon<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
     Ok(())
 }
 
+/// Ensures `%LOCALAPPDATA%\...\icons\taskbar-{key}.ico` exists and cleans up
+/// stale taskbar `.ico` files.
+#[cfg(windows)]
+fn ensure_taskbar_ico<R: Runtime>(app: &AppHandle<R>, key: &str, image: &Image<'_>) -> Option<PathBuf> {
+    let dir = app.path().app_cache_dir().ok()?.join("icons");
+    fs::create_dir_all(&dir).ok()?;
+    let target_name = format!("taskbar-{key}.ico");
+    let target = dir.join(&target_name);
+    if !target.exists() {
+        let bytes = encode_ico(image, ICO_SIZES);
+        fs::write(&target, bytes).ok()?;
+    }
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with("taskbar-") && name.ends_with(".ico") && name != target_name {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
+    Some(target)
+}
+
+/// Tracks the last taskbar icon variant applied to each window label so we
+/// only force Explorer to rebuild the taskbar button when it actually changes.
+#[cfg(windows)]
+fn applied_variants() -> &'static std::sync::Mutex<std::collections::HashMap<String, Option<String>>> {
+    static MAP: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, Option<String>>>> = std::sync::OnceLock::new();
+    MAP.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+#[cfg(windows)]
+fn apply_windows_taskbar<R: Runtime>(window: &WebviewWindow<R>, variant: Option<(&str, &Path)>) {
+    use windows::{
+        core::PWSTR,
+        Win32::{
+            Foundation::HWND,
+            Storage::EnhancedStorage::{
+                PKEY_AppUserModel_ID, PKEY_AppUserModel_RelaunchCommand,
+                PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource,
+            },
+            System::{
+                Com::{CoCreateInstance, StructuredStorage::PROPVARIANT, CLSCTX_INPROC_SERVER},
+                Variant::VT_LPWSTR,
+            },
+            UI::Shell::{
+                PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow},
+                ITaskbarList, TaskbarList,
+            },
+        },
+    };
+
+    let Ok(raw_hwnd) = window.hwnd() else {
+        return;
+    };
+    let hwnd = HWND(raw_hwnd.0);
+    let app = window.app_handle();
+    let identifier = app.config().identifier.clone();
+    let app_name = settings::current(app).app_name().to_owned();
+    let variant_key = variant.map(|(k, _)| k.to_string());
+    let app_id = match &variant_key {
+        Some(key) => format!("{identifier}.{key}"),
+        None => identifier,
+    };
+    let relaunch_cmd = std::env::current_exe()
+        .ok()
+        .map(|path| format!("\"{}\"", path.display()));
+    let icon_resource = variant.map(|(_, path)| format!("{},0", path.display()));
+
+    let changed = {
+        let mut map = applied_variants().lock().unwrap();
+        let label = window.label().to_string();
+        match map.get(&label) {
+            Some(prev) if prev == &variant_key => false,
+            None if variant_key.is_none() => {
+                map.insert(label, None);
+                false
+            }
+            _ => {
+                map.insert(label, variant_key.clone());
+                true
+            }
+        }
+    };
+
+    let set_str = |store: &IPropertyStore, key: *const windows::Win32::Foundation::PROPERTYKEY, text: Option<&str>| {
+        if let Some(text) = text {
+            let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+            let byte_len = wide.len() * std::mem::size_of::<u16>();
+            // SAFETY: allocate with CoTaskMemAlloc so Windows Shell can safely copy/free it.
+            unsafe {
+                let buf = windows::Win32::System::Com::CoTaskMemAlloc(byte_len).cast::<u16>();
+                if buf.is_null() {
+                    return;
+                }
+                std::ptr::copy_nonoverlapping(wide.as_ptr(), buf, wide.len());
+                let mut pv = PROPVARIANT::default();
+                (*pv.Anonymous.Anonymous).vt = VT_LPWSTR;
+                (*pv.Anonymous.Anonymous).Anonymous.pwszVal = PWSTR(buf);
+                let _ = store.SetValue(key, &pv);
+                let _ = windows::Win32::System::Com::StructuredStorage::PropVariantClear(&mut pv);
+            }
+        } else {
+            let pv = PROPVARIANT::default(); // VT_EMPTY
+            unsafe {
+                let _ = store.SetValue(key, &pv);
+            }
+        }
+    };
+
+    // SAFETY: valid HWND for a live top-level Tauri window.
+    unsafe {
+        if let Ok(store) = SHGetPropertyStoreForWindow::<IPropertyStore>(hwnd) {
+            set_str(&store, &PKEY_AppUserModel_ID, Some(&app_id));
+            set_str(&store, &PKEY_AppUserModel_RelaunchCommand, relaunch_cmd.as_deref());
+            set_str(&store, &PKEY_AppUserModel_RelaunchDisplayNameResource, Some(&app_name));
+            set_str(&store, &PKEY_AppUserModel_RelaunchIconResource, icon_resource.as_deref());
+            let _ = store.Commit();
+        }
+    }
+
+    if changed && window.is_visible().unwrap_or(false) {
+        let win = window.clone();
+        let focused = window.is_focused().unwrap_or(false);
+        let hwnd_raw = raw_hwnd.0 as isize;
+        let _ = app.run_on_main_thread(move || {
+            let hwnd = HWND(hwnd_raw as *mut core::ffi::c_void);
+            // SAFETY: COM call on UI thread; refreshes Windows 11 Explorer's
+            // taskbar button so it drops the cached Start Menu shortcut icon.
+            unsafe {
+                if let Ok(taskbar) = CoCreateInstance::<_, ITaskbarList>(&TaskbarList, None, CLSCTX_INPROC_SERVER) {
+                    if taskbar.HrInit().is_ok() {
+                        let _ = taskbar.DeleteTab(hwnd);
+                        let _ = taskbar.AddTab(hwnd);
+                        if focused {
+                            let _ = taskbar.ActivateTab(hwnd);
+                        }
+                    }
+                }
+            }
+            if win.label() == crate::MAIN_WINDOW {
+                crate::badge::refresh(&win);
+            }
+        });
+    }
+}
+
 /// Shows the chosen theme's icon everywhere fMess has one.
 pub fn apply<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(image) = small(app) {
+    if let Some(active) = active_icon(app) {
+        #[cfg(windows)]
+        let ico_path = active.key.as_deref().and_then(|key| ensure_taskbar_ico(app, key, &active.image));
         #[cfg(not(target_os = "macos"))]
         for window in tauri::Manager::webview_windows(app).values() {
-            let _ = window.set_icon(image.clone());
+            let _ = window.set_icon(active.image.clone());
+            #[cfg(windows)]
+            apply_windows_taskbar(
+                window,
+                match (active.key.as_deref(), ico_path.as_deref()) {
+                    (Some(k), Some(p)) => Some((k, p)),
+                    _ => None,
+                },
+            );
         }
         if let Some(tray) = app.tray_by_id("main") {
-            let _ = tray.set_icon(Some(image));
+            let _ = tray.set_icon(Some(active.image));
         }
+        #[cfg(windows)]
+        crate::notify::refresh_icon(app);
     }
     #[cfg(target_os = "macos")]
     {
@@ -148,8 +559,21 @@ pub fn apply<R: Runtime>(app: &AppHandle<R>) {
 /// For a window opened after the theme was applied (Settings, calls).
 pub fn apply_to<R: Runtime>(_window: &WebviewWindow<R>) {
     #[cfg(not(target_os = "macos"))]
-    if let Some(image) = small(tauri::Manager::app_handle(_window)) {
-        let _ = _window.set_icon(image);
+    {
+        let app = tauri::Manager::app_handle(_window);
+        if let Some(active) = active_icon(app) {
+            #[cfg(windows)]
+            let ico_path = active.key.as_deref().and_then(|key| ensure_taskbar_ico(app, key, &active.image));
+            let _ = _window.set_icon(active.image);
+            #[cfg(windows)]
+            apply_windows_taskbar(
+                _window,
+                match (active.key.as_deref(), ico_path.as_deref()) {
+                    (Some(k), Some(p)) => Some((k, p)),
+                    _ => None,
+                },
+            );
+        }
     }
 }
 
@@ -167,4 +591,77 @@ fn set_dock_icon(picture: Option<Cow<'static, [u8]>>) {
     eprintln!("[fmess] dock icon: {:?}", image.as_ref().map(|image| image.size()));
     // The Dock still draws the unread badge over it.
     unsafe { NSApplication::sharedApplication(mtm).setApplicationIconImage(image.as_deref()) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{encode_ico, encode_png, fnv1a_64, resize_rgba, PNG_MAGIC};
+    use tauri::image::Image;
+
+    #[test]
+    fn encode_png_round_trips() {
+        let rgba = [0x1d, 0xaa, 0x61, 0xff].repeat(4 * 4);
+        let png = encode_png(&rgba, 4, 4).expect("encodes");
+        assert!(png.starts_with(PNG_MAGIC));
+        let image = Image::from_bytes(&png).expect("decodes");
+        assert_eq!((image.width(), image.height()), (4, 4));
+        assert_eq!(&image.rgba()[..4], &[0x1d, 0xaa, 0x61, 0xff]);
+    }
+
+    #[test]
+    fn fnv1a_differs_for_different_inputs() {
+        assert_ne!(fnv1a_64(b"whatsapp"), fnv1a_64(b"zalo"));
+        assert_eq!(fnv1a_64(b"same"), fnv1a_64(b"same"));
+    }
+
+    #[test]
+    fn resize_rgba_centers_non_square_image_with_transparency() {
+        // 4x2 opaque red rectangle resized into 4x4 square -> top & bottom rows transparent.
+        let src = [255, 0, 0, 255].repeat(8);
+        let out = resize_rgba(&src, 4, 2, 4);
+        assert_eq!(out.len(), 4 * 4 * 4);
+        // Top-left (0,0) transparent
+        assert_eq!(out[3], 0);
+        // Center (1,1) opaque red
+        let mid = 5 * 4;
+        assert_eq!(&out[mid..mid + 4], &[255, 0, 0, 255]);
+        // Bottom-right (3,3) transparent
+        let bot = ((3 * 4 + 3) * 4) as usize;
+        assert_eq!(out[bot + 3], 0);
+    }
+
+    #[test]
+    fn encode_ico_builds_valid_multi_size_directory() {
+        let rgba = [0x1d, 0xaa, 0x61, 0xff].repeat(4 * 4);
+        let image = Image::new_owned(rgba, 4, 4);
+        let sizes = [16, 32, 256];
+        let ico = encode_ico(&image, &sizes);
+
+        // ICONDIR header
+        assert_eq!(u16::from_le_bytes([ico[0], ico[1]]), 0);
+        assert_eq!(u16::from_le_bytes([ico[2], ico[3]]), 1);
+        assert_eq!(u16::from_le_bytes([ico[4], ico[5]]), sizes.len() as u16);
+
+        let mut expected_offset = 6 + sizes.len() * 16;
+        for (i, &s) in sizes.iter().enumerate() {
+            let e = 6 + i * 16;
+            let dim = if s == 256 { 0 } else { s as u8 };
+            assert_eq!(ico[e], dim);
+            assert_eq!(ico[e + 1], dim);
+            assert_eq!(u16::from_le_bytes([ico[e + 6], ico[e + 7]]), 32);
+            let len = u32::from_le_bytes(ico[e + 8..e + 12].try_into().unwrap()) as usize;
+            let off = u32::from_le_bytes(ico[e + 12..e + 16].try_into().unwrap()) as usize;
+            assert_eq!(off, expected_offset);
+            let mask_len = (s.div_ceil(32) * 4 * s) as usize;
+            assert_eq!(len, 40 + (s * s * 4) as usize + mask_len);
+            // BITMAPINFOHEADER checks
+            assert_eq!(u32::from_le_bytes(ico[off..off + 4].try_into().unwrap()), 40);
+            assert_eq!(i32::from_le_bytes(ico[off + 4..off + 8].try_into().unwrap()), s as i32);
+            assert_eq!(i32::from_le_bytes(ico[off + 8..off + 12].try_into().unwrap()), (s * 2) as i32);
+            // First pixel in BGRA order
+            assert_eq!(&ico[off + 40..off + 44], &[0x61, 0xaa, 0x1d, 0xff]);
+            expected_offset += len;
+        }
+        assert_eq!(ico.len(), expected_offset);
+    }
 }
