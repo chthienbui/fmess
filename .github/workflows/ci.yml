@@ -41,3 +41,5 @@ jobs:
       - run: node tests/marks.mjs
       - run: node tests/shortcuts-help.mjs
       - run: node tests/pinned-chats.mjs
+      - run: node tests/responsive.mjs
+      - run: node tests/hide-avatars.mjs
