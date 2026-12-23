@@ -26,6 +26,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "linux": {
+      "deb": {
+        "recommends": ["gstreamer1.0-libav"]
+      }
+    },
     "macOS": {
       "entitlements": "Entitlements.plist",
       "minimumSystemVersion": "12.0"
