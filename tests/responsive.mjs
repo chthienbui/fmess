@@ -176,7 +176,7 @@ new Function(
   doc, win, El,
   () => ({ display: 'flex', flexDirection: 'row', minWidth: '300px', visibility: 'visible' }),
   () => 1, (fn) => (fn(), 1), (fn) => (fn(), 1), () => {},
-  { paneWidths: { list: null, details: null } },
+  { paneWidths: { list: 380, details: null } },
   'data-fmess-chats', 'data-fmess-media', 'en',
   (fn) => fn(root), () => true, () => {},
 );
@@ -217,6 +217,17 @@ check('second Escape returns to list view', root.getAttribute('data-fmess-compac
 win.innerWidth = 900;
 dispatchWin('resize');
 check('resize to 900px clears compact mode', !root.hasAttribute('data-fmess-compact') && !root.hasAttribute('data-fmess-compact-details'), root.getAttribute('data-fmess-compact'));
+
+// 8. Desktop details-open flag & details-aware list max-width cap
+const widthStyleEl = root.children.find((c) => c.tagName === 'STYLE' && c.textContent.includes('flex: 0 0 380px'));
+check('list cap uses -360px by default and -660px when details is open', Boolean(widthStyleEl) && widthStyleEl.textContent.includes('calc(100% - 360px)') && widthStyleEl.textContent.includes('[data-fmess-details]:not([data-fmess-compact]) [data-fmess-list] { max-width: calc(100% - 660px)'), widthStyleEl?.textContent);
+check('desktop mode has no data-fmess-details when details is closed', !root.hasAttribute('data-fmess-details'), root.getAttribute('data-fmess-details'));
+infoBtn.click();
+dispatchDoc('click', { target: infoBtn });
+check('desktop mode sets data-fmess-details when details opens', root.hasAttribute('data-fmess-details'), root.getAttribute('data-fmess-details'));
+infoBtn.click();
+dispatchDoc('click', { target: infoBtn });
+check('desktop mode clears data-fmess-details when details closes', !root.hasAttribute('data-fmess-details'), root.getAttribute('data-fmess-details'));
 
 console.log(results.join('\n'));
 if (results.some((r) => r.startsWith('FAIL'))) process.exit(1);

@@ -17,7 +17,8 @@
   const RESIZING = 'data-fmess-resizing';
   const COMPACT = 'data-fmess-compact';
   const COMPACT_DETAILS = 'data-fmess-compact-details';
-  const COMPACT_BREAKPOINT = 760;
+  const DETAILS_OPEN = 'data-fmess-details';
+  const COMPACT_BREAKPOINT = 780;
   // The chat keeps at least this much room.
   const MIN_CHAT_WIDTH = 360;
   const paneWidths = { ...settings.paneWidths };
@@ -150,10 +151,16 @@
   const widthStyle = document.createElement('style');
   // A set width doesn't shrink with the window (it would stop following the
   // pointer near the limit); instead it is capped so the chat keeps its room,
-  // and the details theirs (Facebook's minimum, 300).
-  const paneCaps = { list: `calc(100% - ${MIN_CHAT_WIDTH + 300}px)`, details: `calc(100% - ${MIN_CHAT_WIDTH}px)` };
-  const paneWidthRule = (pane, width) =>
-    `${paneSelectors[pane]} { flex: 0 0 ${width}px !important; width: ${width}px !important; max-width: ${paneCaps[pane]} !important; }`;
+  // and the details theirs (Facebook's minimum, 300) only when details is open.
+  const paneCap = (pane) =>
+    pane === 'list' && document.documentElement?.hasAttribute(DETAILS_OPEN)
+      ? `calc(100% - ${MIN_CHAT_WIDTH + 300}px)`
+      : `calc(100% - ${MIN_CHAT_WIDTH}px)`;
+  const paneWidthRule = (pane, width) => {
+    const base = `${paneSelectors[pane]} { flex: 0 0 ${width}px !important; width: ${width}px !important; max-width: calc(100% - ${MIN_CHAT_WIDTH}px) !important; }`;
+    if (pane !== 'list') return base;
+    return `${base}\nhtml[${CHATS}][${DETAILS_OPEN}]:not([${COMPACT}]) [${LIST_PANE}] { max-width: calc(100% - ${MIN_CHAT_WIDTH + 300}px) !important; }`;
+  };
   const showPaneWidths = () => {
     widthStyle.textContent = Object.entries(paneWidths)
       .filter(([pane, width]) => paneSelectors[pane] && width > 0)
@@ -217,6 +224,7 @@
     if (window.opener || !onChatsPage()) {
       root.removeAttribute(COMPACT);
       root.removeAttribute(COMPACT_DETAILS);
+      root.removeAttribute(DETAILS_OPEN);
       compactBack.remove();
       compactDetailsBack.remove();
       compactView = null;
@@ -299,7 +307,7 @@
         frame = 0;
         el.style.setProperty('flex', `0 0 ${width}px`, 'important');
         el.style.setProperty('width', `${width}px`, 'important');
-        el.style.setProperty('max-width', paneCaps[pane], 'important');
+        el.style.setProperty('max-width', paneCap(pane), 'important');
       });
     };
     const end = () => {
@@ -371,6 +379,7 @@
       }
     }
     const details = row?.contains(log) && row.children.length > 1 ? row.children[1] : null;
+    document.documentElement?.toggleAttribute(DETAILS_OPEN, Boolean(details));
     if (details && detailsEdge.parentElement !== details) details.append(detailsEdge);
     else if (!details) detailsEdge.remove();
     markUi(main, list, log, details);
@@ -456,7 +465,7 @@
     'resize',
     () => {
       searchedLog = null;
-      syncCompact();
+      syncPanes();
     },
     { passive: true },
   );
