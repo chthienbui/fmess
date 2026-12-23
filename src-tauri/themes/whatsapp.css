@@ -22,6 +22,9 @@
   --wa-bubble-in: #ffffff;
   --wa-bubble-out: #d9fdd3;
   --wa-composer: #ffffff;
+  --wa-reply-card: rgba(0, 0, 0, 0.05);
+  --wa-reply-bar: #1daa61;
+  --wa-bubble-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
   --wa-divider: rgba(0, 0, 0, 0.1);
   --wa-input: rgba(194, 189, 184, 0.15);
   --wa-hover: rgba(194, 189, 184, 0.15);
@@ -50,6 +53,9 @@ html[data-fmess-dark] {
   --wa-bubble-in: #242626;
   --wa-bubble-out: #144d37;
   --wa-composer: #242626;
+  --wa-reply-card: #1d1f1f;
+  --wa-reply-bar: #21c063;
+  --wa-bubble-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.24);
   --wa-divider: rgba(255, 255, 255, 0.1);
   --wa-input: rgba(255, 255, 255, 0.1);
   --wa-hover: rgba(255, 255, 255, 0.1);
@@ -104,9 +110,9 @@ html[data-fmess-dark] {
   --focus-ring-shadow-inset: 0 0 0 2px var(--wa-green) inset !important;
   --focus-ring-outline-link: 2px solid var(--wa-green) !important;
 
-  --chat-bubble-border-radius: 7.5px !important;
-  --chat-bubble-padding-vertical: 6px !important;
-  --chat-bubble-padding-horizontal: 9px !important;
+  --chat-bubble-border-radius: 8px !important;
+  --chat-bubble-padding-vertical: 7px !important;
+  --chat-bubble-padding-horizontal: 11px !important;
   --chat-outgoing-message-bubble-background-color: var(--wa-bubble-out) !important;
   --chat-outgoing-message-background-gradient: initial !important;
   --chat-outgoing-message-text-color: var(--wa-text) !important;
@@ -441,40 +447,52 @@ html[data-fmess-chats] [role="main"] [data-scope="date_break"] > span > span {
   line-height: 16px !important;
 }
 
-/* Bubbles: WhatsApp's corners and typography. */
+/* Messages & bubbles: WhatsApp's side gutters, corners, shadow, and typography. */
+html[data-fmess-chats] [role="main"] [role="log"] {
+  padding-inline: clamp(16px, 5vw, 56px) !important;
+  box-sizing: border-box !important;
+}
+html[data-fmess-chats] [role="main"] [role="log"] [role="article"] {
+  padding-block: 1.5px !important;
+}
 html[data-fmess-chats] [role="main"] [data-message-id] [role="presentation"] {
-  border-radius: 7.5px !important;
+  border-radius: 8px !important;
+  box-shadow: var(--wa-bubble-shadow) !important;
 }
 html[data-fmess-chats] [role="main"] [data-message-id] [dir="auto"] {
   font-size: 14.2px !important;
   line-height: 19.5px !important;
+}
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] h4 span {
+  font-size: 12.5px !important;
+  line-height: 16px !important;
+  font-weight: 500 !important;
+  color: var(--wa-accent) !important;
+}
+/* Quoted message inside a reply bubble: WhatsApp's recessed card with 4px left bar. */
+html[data-fmess-chats] [role="main"] [data-message-id] [role="button"] > div > div > [role="presentation"] {
+  margin-bottom: 18px !important;
+  border-radius: 6px !important;
+  background-color: var(--wa-reply-card) !important;
+  background-image: linear-gradient(var(--wa-reply-bar), var(--wa-reply-bar)) !important;
+  background-size: 4px 100% !important;
+  background-repeat: no-repeat !important;
+  box-shadow: none !important;
+}
+html[data-fmess-chats] [role="main"] [data-message-id] [role="button"] > div > div > [role="presentation"] > span > div {
+  padding-left: 14px !important;
+  padding-bottom: 6px !important;
 }
 html[data-fmess-chats] [role="main"] [data-message-id] blockquote {
   --secondary-text-on-media: var(--wa-text-2) !important;
   --chat-text-blockquote-color-text-primary-media: var(--wa-text-2) !important;
 }
 
-/* Reply / link preview bar joined cleanly above the floating composer pill. */
-html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] {
-  margin: 0 12px !important;
-  padding: 8px 14px 0 !important;
-  border-radius: 20px 20px 0 0 !important;
-  background: var(--wa-composer) !important;
-  border: 1px solid var(--wa-divider) !important;
-  border-bottom: 0 !important;
-  box-shadow: 0 -1px 4px var(--wa-shadow) !important;
-}
-html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] + [data-fmess-ui="composer"] {
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
-  border-top: 1px solid var(--wa-divider) !important;
-}
-
 /* Composer: floating pill over the doodle wallpaper. */
 html[data-fmess-chats] [role="main"] [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
   margin: 0 12px 12px !important;
   min-height: 52px !important;
-  padding: 5px !important;
+  padding: 5px 8px !important;
   box-sizing: border-box !important;
   align-items: center !important;
   border-radius: 26px !important;
@@ -484,6 +502,82 @@ html[data-fmess-chats] [role="main"] [role="region"]:is([data-fmess-ui="composer
 }
 html[data-fmess-chats] [role="main"] div:has(> [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"])) {
   background: transparent !important;
+}
+
+/* Reply / link preview bar joined seamlessly above the composer pill. */
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] {
+  margin: 0 12px !important;
+  padding: 8px 8px 2px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 16px 16px 0 0 !important;
+  background: var(--wa-composer) !important;
+  box-shadow: 0 -1px 6px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 8px 10px 8px 16px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  background: var(--wa-reply-card) !important;
+  box-shadow: inset 4px 0 0 var(--wa-reply-bar) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] > div > div:first-child {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"],
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"] > div {
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"] *::before,
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"] *::after {
+  display: none !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-title"] h3,
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-title"] h3 span {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  color: var(--wa-reply-bar) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"],
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"] * {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 400 !important;
+  color: var(--wa-text-2) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"] > span {
+  display: block !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"] > span > div {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] > div > [role="button"] {
+  flex: none !important;
+  align-self: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9999px !important;
+  --primary-icon: var(--wa-icon) !important;
+  --secondary-icon: var(--wa-icon) !important;
+  color: var(--wa-icon) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] + [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
+  margin-top: 0 !important;
+  border-top: 0 !important;
+  border-radius: 0 0 16px 16px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
 }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) > div:has(+ div [role="textbox"]) {
   display: contents !important;
@@ -496,19 +590,25 @@ html[data-fmess-chats] [role="main"] div:has(> [role="region"]:is([data-fmess-ui
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) div:has(> span :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) { order: 4; }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) > span { order: 5; }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) > span:has([role="button"]:is([data-fmess-ui="like"], [aria-label^="Send a"])) { display: none !important; }
-:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg {
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="emoji"], [aria-label="Choose an emoji"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg {
   width: 24px !important;
   height: 24px !important;
   background: var(--wa-icon);
 }
-:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg * {
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="emoji"], [aria-label="Choose an emoji"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg * {
   visibility: hidden;
 }
-:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"])) svg {
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]) svg {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 15.75c0 1.73-.61 3.21-1.83 4.43C14.96 21.39 13.48 22 11.75 22s-3.21-.61-4.43-1.83C6.11 18.96 5.5 17.48 5.5 15.75V6.5c0-1.25.44-2.31 1.31-3.19C7.69 2.44 8.75 2 10 2s2.31.44 3.19 1.31c.87.88 1.31 1.94 1.31 3.19v8.75c0 .77-.27 1.42-.8 1.95s-1.18.8-1.95.8-1.42-.27-1.95-.8-.8-1.18-.8-1.95V6h2v9.25c0 .22.07.4.21.54.14.14.32.21.54.21s.4-.07.54-.21c.14-.14.21-.32.21-.54V6.5c-.02-.7-.26-1.29-.74-1.78A2.41 2.41 0 0 0 10 4c-.7 0-1.29.24-1.78.73A2.41 2.41 0 0 0 7.5 6.5v9.25c-.02 1.18.39 2.19 1.23 3.01.83.83 1.84 1.24 3.02 1.24 1.17 0 2.16-.41 2.98-1.24.81-.82 1.23-1.83 1.27-3.01V6h2v9.75Z'/%3E%3C/svg%3E") center / 24px 24px no-repeat;
+}
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]) svg {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 13H6a.97.97 0 0 1-.71-.29A.97.97 0 0 1 5 12c0-.28.1-.52.29-.71.19-.2.43-.29.71-.29h5V6c0-.28.1-.52.29-.71.19-.2.43-.29.71-.29.28 0 .52.1.71.29.2.19.29.43.29.71v5h5c.28 0 .52.1.71.29.2.19.29.43.29.71 0 .28-.1.52-.29.71A.94.94 0 0 1 18 13h-5v5c0 .28-.1.52-.29.71A.94.94 0 0 1 12 19a.97.97 0 0 1-.71-.29A.97.97 0 0 1 11 18v-5Z'/%3E%3C/svg%3E") center / 24px 24px no-repeat;
 }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]) svg {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.5 10.25a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm8.5-1.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z'/%3E%3Cpath fill-rule='evenodd' d='M16.82 19.98A6.97 6.97 0 0 1 12 22H9.27A7.27 7.27 0 0 1 2 14.73V9.27A7.27 7.27 0 0 1 9.27 2h5.46A7.27 7.27 0 0 1 22 9.27v2.54c0 1.94-.77 3.8-2.15 5.17l-3.03 3ZM14.72 4H9.28A5.27 5.27 0 0 0 4 9.27v5.46A5.27 5.27 0 0 0 9.27 20h2.06a.9.9 0 0 0 .68-.88l-.02-2.26v-.11a5.5 5.5 0 0 1-4.65-2.6.6.6 0 0 1 .03-.6c.12-.2.3-.3.53-.3h5.7a4.8 4.8 0 0 1 3.22-1.23l2.26.01c.5 0 .9-.4.9-.9V9.07H20A5.27 5.27 0 0 0 14.73 4Zm-.71 15.11c0 .15-.01.3-.04.44a4.96 4.96 0 0 0 1.44-.99l3.03-3c.46-.46.83-.99 1.09-1.56-.15.02-.3.03-.46.03h-2.26A2.8 2.8 0 0 0 14 16.84l.02 2.26Z'/%3E%3C/svg%3E") center / 24px 24px no-repeat;
+}
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="emoji"], [aria-label="Choose an emoji"]) svg {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22a9.74 9.74 0 0 1-3.9-.79 10.08 10.08 0 0 1-3.17-2.14 10.08 10.08 0 0 1-2.14-3.17A9.74 9.74 0 0 1 2 12c0-1.38.26-2.68.79-3.9a10.08 10.08 0 0 1 2.14-3.17 10.08 10.08 0 0 1 3.17-2.14A9.74 9.74 0 0 1 12 2c1.38 0 2.68.26 3.9.79a10.08 10.08 0 0 1 3.17 2.14 10.08 10.08 0 0 1 2.14 3.17A9.74 9.74 0 0 1 22 12c0 1.38-.26 2.68-.79 3.9a10.08 10.08 0 0 1-2.14 3.17 10.08 10.08 0 0 1-3.17 2.14A9.74 9.74 0 0 1 12 22Zm0-2c2.23 0 4.12-.78 5.68-2.33C19.22 16.12 20 14.23 20 12s-.78-4.12-2.33-5.68C16.12 4.78 14.23 4 12 4S7.88 4.78 6.33 6.33C4.78 7.88 4 9.77 4 12s.78 4.12 2.33 5.68C7.88 19.22 9.77 20 12 20Zm3.5-9a1.45 1.45 0 0 0 1.06-.44A1.45 1.45 0 0 0 17 9.5a1.45 1.45 0 0 0-.44-1.06A1.45 1.45 0 0 0 15.5 8a1.45 1.45 0 0 0-1.06.44A1.45 1.45 0 0 0 14 9.5c0 .42.15.77.44 1.06.29.29.64.44 1.06.44Zm-7 0a1.45 1.45 0 0 0 1.06-.44A1.45 1.45 0 0 0 10 9.5a1.45 1.45 0 0 0-.44-1.06A1.45 1.45 0 0 0 8.5 8a1.45 1.45 0 0 0-1.06.44A1.45 1.45 0 0 0 7 9.5c0 .42.15.77.44 1.06.29.29.64.44 1.06.44Zm3.5 6.5c1.15 0 2.18-.32 3.1-.96a5.17 5.17 0 0 0 1.98-2.54h-1.68a3.6 3.6 0 0 1-1.36 1.48c-.59.35-1.27.52-2.04.52s-1.45-.17-2.04-.52A3.6 3.6 0 0 1 8.6 14H6.92c.4 1.07 1.06 1.91 1.98 2.54.92.64 1.95.96 3.1.96Z'/%3E%3C/svg%3E") center / 24px 24px no-repeat;
 }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"]) svg {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14a3 3 0 0 1-2.13-.87A3 3 0 0 1 9 11V5q0-1.25.87-2.12A3 3 0 0 1 12 2q1.25 0 2.12.88Q15 3.75 15 5v6q0 1.25-.88 2.13A3 3 0 0 1 12 14m-1 6v-2.07a6.8 6.8 0 0 1-3.94-1.95 7 7 0 0 1-1.99-3.95A.9.9 0 0 1 6 11q.42 0 .71.29.3.29.39.71a4.8 4.8 0 0 0 1.74 2.88A5 5 0 0 0 12 16q1.8 0 3.17-1.14A5 5 0 0 0 16.9 12q.1-.42.39-.71.29-.3.7-.29a.9.9 0 0 1 .93 1.03 7 7 0 0 1-5.92 5.9V20q0 .42-.29.71-.29.3-.71.29a1 1 0 0 1-.71-.29 1 1 0 0 1-.3-.71m1-8q.42 0 .71-.29.3-.29.29-.71V5q0-.42-.29-.71A1 1 0 0 0 12 4q-.42 0-.71.29-.3.29-.3.71v6q0 .42.3.71.29.3.7.29'/%3E%3C/svg%3E") center / 24px 24px no-repeat;
@@ -643,12 +743,19 @@ html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-fmess-ui="
   padding-left: 8px !important;
   padding-right: 8px !important;
 }
+html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [role="log"] {
+  padding-inline: 8px !important;
+}
 html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-fmess-ui="composer-bar"] {
   margin: 0 8px !important;
 }
 html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
   margin: 0 8px 8px !important;
   padding: 0 6px !important;
+}
+html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-fmess-ui="composer-bar"] + [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
+  margin: 0 8px 8px !important;
+  border-radius: 0 0 16px 16px !important;
 }
 
 /* Tooltips: Facebook draws them in the other mode than the page, dark on a

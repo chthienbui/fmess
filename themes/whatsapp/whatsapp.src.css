@@ -22,6 +22,9 @@
   --wa-bubble-in: #ffffff;
   --wa-bubble-out: #d9fdd3;
   --wa-composer: #ffffff;
+  --wa-reply-card: rgba(0, 0, 0, 0.05);
+  --wa-reply-bar: #1daa61;
+  --wa-bubble-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
   --wa-divider: rgba(0, 0, 0, 0.1);
   --wa-input: rgba(194, 189, 184, 0.15);
   --wa-hover: rgba(194, 189, 184, 0.15);
@@ -50,6 +53,9 @@ html[data-fmess-dark] {
   --wa-bubble-in: #242626;
   --wa-bubble-out: #144d37;
   --wa-composer: #242626;
+  --wa-reply-card: #1d1f1f;
+  --wa-reply-bar: #21c063;
+  --wa-bubble-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.24);
   --wa-divider: rgba(255, 255, 255, 0.1);
   --wa-input: rgba(255, 255, 255, 0.1);
   --wa-hover: rgba(255, 255, 255, 0.1);
@@ -104,9 +110,9 @@ html[data-fmess-dark] {
   --focus-ring-shadow-inset: 0 0 0 2px var(--wa-green) inset !important;
   --focus-ring-outline-link: 2px solid var(--wa-green) !important;
 
-  --chat-bubble-border-radius: 7.5px !important;
-  --chat-bubble-padding-vertical: 6px !important;
-  --chat-bubble-padding-horizontal: 9px !important;
+  --chat-bubble-border-radius: 8px !important;
+  --chat-bubble-padding-vertical: 7px !important;
+  --chat-bubble-padding-horizontal: 11px !important;
   --chat-outgoing-message-bubble-background-color: var(--wa-bubble-out) !important;
   --chat-outgoing-message-background-gradient: initial !important;
   --chat-outgoing-message-text-color: var(--wa-text) !important;
@@ -441,40 +447,52 @@ html[data-fmess-chats] [role="main"] [data-scope="date_break"] > span > span {
   line-height: 16px !important;
 }
 
-/* Bubbles: WhatsApp's corners and typography. */
+/* Messages & bubbles: WhatsApp's side gutters, corners, shadow, and typography. */
+html[data-fmess-chats] [role="main"] [role="log"] {
+  padding-inline: clamp(16px, 5vw, 56px) !important;
+  box-sizing: border-box !important;
+}
+html[data-fmess-chats] [role="main"] [role="log"] [role="article"] {
+  padding-block: 1.5px !important;
+}
 html[data-fmess-chats] [role="main"] [data-message-id] [role="presentation"] {
-  border-radius: 7.5px !important;
+  border-radius: 8px !important;
+  box-shadow: var(--wa-bubble-shadow) !important;
 }
 html[data-fmess-chats] [role="main"] [data-message-id] [dir="auto"] {
   font-size: 14.2px !important;
   line-height: 19.5px !important;
+}
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] h4 span {
+  font-size: 12.5px !important;
+  line-height: 16px !important;
+  font-weight: 500 !important;
+  color: var(--wa-accent) !important;
+}
+/* Quoted message inside a reply bubble: WhatsApp's recessed card with 4px left bar. */
+html[data-fmess-chats] [role="main"] [data-message-id] [role="button"] > div > div > [role="presentation"] {
+  margin-bottom: 18px !important;
+  border-radius: 6px !important;
+  background-color: var(--wa-reply-card) !important;
+  background-image: linear-gradient(var(--wa-reply-bar), var(--wa-reply-bar)) !important;
+  background-size: 4px 100% !important;
+  background-repeat: no-repeat !important;
+  box-shadow: none !important;
+}
+html[data-fmess-chats] [role="main"] [data-message-id] [role="button"] > div > div > [role="presentation"] > span > div {
+  padding-left: 14px !important;
+  padding-bottom: 6px !important;
 }
 html[data-fmess-chats] [role="main"] [data-message-id] blockquote {
   --secondary-text-on-media: var(--wa-text-2) !important;
   --chat-text-blockquote-color-text-primary-media: var(--wa-text-2) !important;
 }
 
-/* Reply / link preview bar joined cleanly above the floating composer pill. */
-html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] {
-  margin: 0 12px !important;
-  padding: 8px 14px 0 !important;
-  border-radius: 20px 20px 0 0 !important;
-  background: var(--wa-composer) !important;
-  border: 1px solid var(--wa-divider) !important;
-  border-bottom: 0 !important;
-  box-shadow: 0 -1px 4px var(--wa-shadow) !important;
-}
-html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] + [data-fmess-ui="composer"] {
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
-  border-top: 1px solid var(--wa-divider) !important;
-}
-
 /* Composer: floating pill over the doodle wallpaper. */
 html[data-fmess-chats] [role="main"] [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
   margin: 0 12px 12px !important;
   min-height: 52px !important;
-  padding: 5px !important;
+  padding: 5px 8px !important;
   box-sizing: border-box !important;
   align-items: center !important;
   border-radius: 26px !important;
@@ -484,6 +502,82 @@ html[data-fmess-chats] [role="main"] [role="region"]:is([data-fmess-ui="composer
 }
 html[data-fmess-chats] [role="main"] div:has(> [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"])) {
   background: transparent !important;
+}
+
+/* Reply / link preview bar joined seamlessly above the composer pill. */
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] {
+  margin: 0 12px !important;
+  padding: 8px 8px 2px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 16px 16px 0 0 !important;
+  background: var(--wa-composer) !important;
+  box-shadow: 0 -1px 6px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 8px 10px 8px 16px !important;
+  box-sizing: border-box !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  background: var(--wa-reply-card) !important;
+  box-shadow: inset 4px 0 0 var(--wa-reply-bar) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] > div > div:first-child {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"],
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"] > div {
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"] *::before,
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-text"] *::after {
+  display: none !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-title"] h3,
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-title"] h3 span {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 500 !important;
+  color: var(--wa-reply-bar) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"],
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"] * {
+  font-size: 13px !important;
+  line-height: 18px !important;
+  font-weight: 400 !important;
+  color: var(--wa-text-2) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"] > span {
+  display: block !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="reply-quote"] > span > div {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] > div > [role="button"] {
+  flex: none !important;
+  align-self: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9999px !important;
+  --primary-icon: var(--wa-icon) !important;
+  --secondary-icon: var(--wa-icon) !important;
+  color: var(--wa-icon) !important;
+}
+html[data-fmess-chats] [role="main"] [data-fmess-ui="composer-bar"] + [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
+  margin-top: 0 !important;
+  border-top: 0 !important;
+  border-radius: 0 0 16px 16px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14) !important;
 }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) > div:has(+ div [role="textbox"]) {
   display: contents !important;
@@ -496,19 +590,25 @@ html[data-fmess-chats] [role="main"] div:has(> [role="region"]:is([data-fmess-ui
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) div:has(> span :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) { order: 4; }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) > span { order: 5; }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) > span:has([role="button"]:is([data-fmess-ui="like"], [aria-label^="Send a"])) { display: none !important; }
-:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg {
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="emoji"], [aria-label="Choose an emoji"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg {
   width: 24px !important;
   height: 24px !important;
   background: var(--wa-icon);
 }
-:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg * {
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]), :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]), :is([data-fmess-ui="emoji"], [aria-label="Choose an emoji"]), :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"])) svg * {
   visibility: hidden;
 }
-:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is(:is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]), :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"])) svg {
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="attach"], [aria-label="Attach a file up to 100 MB"]) svg {
+  -webkit-mask: {{icon:ic-attach}} center / 24px 24px no-repeat;
+}
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="more-actions"], [aria-label="Open more actions"]) svg {
   -webkit-mask: {{icon:ic-add}} center / 24px 24px no-repeat;
 }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="sticker"], [aria-label="Choose a sticker"]) svg {
   -webkit-mask: {{icon:wds-ic-sticker-smiley}} center / 24px 24px no-repeat;
+}
+:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="emoji"], [aria-label="Choose an emoji"]) svg {
+  -webkit-mask: {{icon:ic-emoji}} center / 24px 24px no-repeat;
 }
 :is([data-fmess-ui="composer"], [aria-label="Thread composer"]) :is([data-fmess-ui="voice-clip"], [aria-label="Send a voice clip"]) svg {
   -webkit-mask: {{icon:ic-mic}} center / 24px 24px no-repeat;
@@ -643,12 +743,19 @@ html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-fmess-ui="
   padding-left: 8px !important;
   padding-right: 8px !important;
 }
+html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [role="log"] {
+  padding-inline: 8px !important;
+}
 html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-fmess-ui="composer-bar"] {
   margin: 0 8px !important;
 }
 html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
   margin: 0 8px 8px !important;
   padding: 0 6px !important;
+}
+html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-fmess-ui="composer-bar"] + [role="region"]:is([data-fmess-ui="composer"], [aria-label="Thread composer"]) {
+  margin: 0 8px 8px !important;
+  border-radius: 0 0 16px 16px !important;
 }
 
 /* Tooltips: Facebook draws them in the other mode than the page, dark on a
