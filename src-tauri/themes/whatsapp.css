@@ -162,6 +162,10 @@ html[data-fmess-chats] [data-fmess-list] {
   background: var(--wa-panel) !important;
   --fmess-buttons: chats 12 10 40, calls 12 54 40, status 12 98 40, channels 12 142 40, communities 12 186 40, archived 12 250 40, media 12 -98 40, settings 12 -54 40, account 12 -8 40;
 }
+html[data-fmess-chats]:not([data-fmess-compact]) [data-fmess-list] {
+  width: 388px;
+  min-width: 380px !important;
+}
 html[data-fmess-chats] [data-fmess-list]::before {
   content: "";
   position: absolute;
@@ -273,6 +277,7 @@ html[data-fmess-chats] [data-fmess-list] label:has(input[type="search"]) {
   height: 40px !important;
   border-radius: 9999px !important;
   background: var(--wa-input) !important;
+  overflow: hidden !important;
   transition: box-shadow 0.12s ease;
 }
 html[data-fmess-chats] [data-fmess-list] label:has(input[type="search"]):focus-within {
@@ -297,9 +302,13 @@ html[data-fmess-chats][lang^="en"] [data-fmess-list] label:has(input[type="searc
   content: "Search or start a new chat";
   position: absolute;
   left: 46px;
+  right: 14px;
   top: 0;
   font: 400 14px/40px "Roboto Variable", "fMess Roboto", system-ui, sans-serif;
   color: var(--wa-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 
@@ -330,6 +339,7 @@ html[data-fmess-chats] [data-fmess-list] [role="tab"] {
   border-radius: 9999px !important;
   background: transparent !important;
   color: var(--wa-text-2) !important;
+  white-space: nowrap !important;
   --primary-deemphasized-button-text: var(--wa-text-2) !important;
   --primary-text: var(--wa-text-2) !important;
   --secondary-text: var(--wa-text-2) !important;
