@@ -1065,6 +1065,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-intents",
  "objc2-user-notifications",
+ "png",
  "serde",
  "serde_json",
  "sys-locale",

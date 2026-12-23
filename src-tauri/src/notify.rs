@@ -146,6 +146,8 @@ pub fn refresh_icon<R: Runtime>(app: &AppHandle<R>) {
 
 /// Writes the app ID's name and icon where Windows reads them for each
 /// notification; called again when the App name or icon changes in Settings.
+/// The icon's file is named after the icon in use, so its path changes with
+/// it and Windows drops the icon it cached for the old path.
 #[cfg(windows)]
 pub fn name_app_id<R: Runtime>(app: &AppHandle<R>, name: &str) {
     use windows_sys::Win32::System::Registry::{
@@ -154,13 +156,29 @@ pub fn name_app_id<R: Runtime>(app: &AppHandle<R>, name: &str) {
 
     let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let id = app.config().identifier.clone();
-    let icon = app.path().app_data_dir().ok().map(|dir| dir.join("notification-icon.png"));
+    let (key, png) = crate::icon::notification_icon(app);
+    let file_name = format!("notification-icon-{key}.png");
+    let icon = app.path().app_data_dir().ok().map(|dir| dir.join(&file_name));
     if let Some(icon) = &icon {
-        let _ = icon.parent().map(std::fs::create_dir_all);
-        if let Some(png) = crate::icon::notification_png(app) {
-            let _ = std::fs::write(icon, png);
-        } else {
-            let _ = std::fs::write(icon, include_bytes!("../icons/128x128@2x.png"));
+        let dir = icon.parent();
+        let _ = dir.map(std::fs::create_dir_all);
+        match png {
+            Some(png) => {
+                let _ = std::fs::write(icon, png);
+            }
+            None => {
+                let _ = std::fs::write(icon, include_bytes!("../icons/128x128@2x.png"));
+            }
+        }
+        // Icons of earlier choices (and the old fixed name) are left behind.
+        if let Some(entries) = dir.and_then(|dir| std::fs::read_dir(dir).ok()) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                if name.starts_with("notification-icon") && name.ends_with(".png") && name != file_name {
+                    let _ = std::fs::remove_file(entry.path());
+                }
+            }
         }
     }
     unsafe {

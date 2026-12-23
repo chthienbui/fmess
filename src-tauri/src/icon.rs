@@ -234,6 +234,20 @@ fn encode_ico(image: &Image<'_>, sizes: &[u32]) -> Vec<u8> {
     ico
 }
 
+/// Encodes RGBA pixels as a PNG (Windows toasts read their icon from a PNG).
+#[cfg(any(windows, test))]
+fn encode_png(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut buf, width, height);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().ok()?;
+        writer.write_image_data(rgba).ok()?;
+    }
+    Some(buf)
+}
+
 fn cap_small(image: Image<'static>) -> Image<'static> {
     #[cfg(windows)]
     {
@@ -263,8 +277,14 @@ fn active_icon<R: Runtime>(app: &AppHandle<R>) -> Option<ActiveIcon> {
             let key = Some(format!("custom.{:016x}", fnv1a_64(&bytes)));
             #[cfg(not(windows))]
             let key = Some("custom".to_string());
+            // A custom .ico (or any non-PNG) is converted, so toasts can show it.
             #[cfg(windows)]
-            let png = bytes.starts_with(PNG_MAGIC).then_some(bytes);
+            let png = if bytes.starts_with(PNG_MAGIC) {
+                Some(bytes)
+            } else {
+                let small = cap_small(image.clone());
+                encode_png(small.rgba(), small.width(), small.height())
+            };
             #[cfg(not(windows))]
             let png = None;
             return Some(ActiveIcon { key, image: cap_small(image), png });
@@ -281,10 +301,18 @@ fn active_icon<R: Runtime>(app: &AppHandle<R>) -> Option<ActiveIcon> {
     Some(ActiveIcon { key, image: cap_small(image), png })
 }
 
-/// Active PNG icon bytes for Windows notifications (or `None` to keep default).
+/// The active icon's variant key (`default` for fMess's own) and PNG bytes for
+/// Windows notifications (`None` bytes: keep the default icon). The key names
+/// the file, so Windows sees a new path, not a cached icon, when it changes.
 #[cfg(windows)]
-pub fn notification_png<R: Runtime>(app: &AppHandle<R>) -> Option<Vec<u8>> {
-    active_icon(app).and_then(|active| active.png)
+pub fn notification_icon<R: Runtime>(app: &AppHandle<R>) -> (String, Option<Vec<u8>>) {
+    match active_icon(app) {
+        Some(active) => match active.png {
+            Some(png) => (active.key.unwrap_or_else(|| "default".to_string()), Some(png)),
+            None => ("default".to_string(), None),
+        },
+        None => ("default".to_string(), None),
+    }
 }
 
 /// The Dock's icon; none is the installed one.
@@ -567,8 +595,18 @@ fn set_dock_icon(picture: Option<Cow<'static, [u8]>>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{encode_ico, fnv1a_64, resize_rgba};
+    use super::{encode_ico, encode_png, fnv1a_64, resize_rgba, PNG_MAGIC};
     use tauri::image::Image;
+
+    #[test]
+    fn encode_png_round_trips() {
+        let rgba = [0x1d, 0xaa, 0x61, 0xff].repeat(4 * 4);
+        let png = encode_png(&rgba, 4, 4).expect("encodes");
+        assert!(png.starts_with(PNG_MAGIC));
+        let image = Image::from_bytes(&png).expect("decodes");
+        assert_eq!((image.width(), image.height()), (4, 4));
+        assert_eq!(&image.rgba()[..4], &[0x1d, 0xaa, 0x61, 0xff]);
+    }
 
     #[test]
     fn fnv1a_differs_for_different_inputs() {
