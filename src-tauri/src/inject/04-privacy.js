@@ -11,53 +11,224 @@
   // (sendChatStateFromComposer) and is edited on its way there.
   const privacy = { blockTyping: Boolean(settings.blockTyping), hideAvatars: false, redactMode: false };
 
-  // Privacy (fMess Settings): people's pictures as their initials, for
-  // screens others can see. A person's picture in the chat list, the chat's
-  // header, beside messages and in the details is drawn as a circle with the
-  // first letter of the name, its colour following the name; one whose name
-  // fMess can't tell (the small "seen" pictures) as a grey circle. Pictures
-  // there are hidden until fMess has looked at them, so a photo never shows
-  // for a moment; those that aren't people's (photos sent) are let through.
+  // Privacy (fMess Settings): people's pictures as WhatsApp WDS two-tone
+  // silhouette avatars (modeled on tori's chat-avatars.js), for screens others
+  // can see. A person's picture in the chat list, the chat's header, beside
+  // messages and in the details becomes a soft coloured circle with a person
+  // (or group) silhouette glyph whose colour follows the name and adapts to
+  // Light/Dark mode; one whose name fMess can't tell (the small "seen"
+  // pictures) uses the WDS gray pair. Composite two-image group avatars are
+  // collapsed into a single round group silhouette. Pictures there are hidden
+  // until fMess has looked at them, so a photo never shows for a moment;
+  // those that aren't people's (photos sent) are let through.
   const AVATARS_HIDDEN = 'data-fmess-hide-avatars';
   const AVATAR = 'data-fmess-avatar';
+  const AVATAR_GROUP = 'data-fmess-group-bg';
   const AVATAR_PLACES = ':is([role="navigation"] [role="row"], [data-fmess-ui="chat-header"], [role="log"], [data-fmess-ui="details"])';
-  const AVATAR_COLOURS = ['#c4314b', '#e3008c', '#8764b8', '#4f6bed', '#0078d4', '#038387', '#498205', '#ca5010'];
+  const AVATAR_SELECTOR = `${AVATAR_PLACES} :is(img:not([src*="emoji.php"]), svg image):not([${AVATAR}])`;
+  // Exact WDS profile photo (surface, content) pairs from live WhatsApp Beta.
+  const AVATAR_PALETTES = {
+    light: [
+      ['#FFDAE7', '#D42A66'], // pink
+      ['#CAECFA', '#027EB5'], // sky-blue
+      ['#FFF0D4', '#9D6C2C'], // yellow
+      ['#E8E0FF', '#5E47DE'], // purple
+      ['#CBF2EE', '#028377'], // teal
+      ['#FEE2D8', '#C4532D'], // orange
+      ['#D2E8FE', '#0063CB'], // cobalt
+      ['#F4DED1', '#855538'], // brown
+      ['#FBD8DC', '#B80531'], // red
+      ['#D9FDD3', '#1B8755'], // green
+    ],
+    dark: [
+      ['#36192A', '#FF72A1'], // pink
+      ['#092C3D', '#53BDEB'], // sky-blue
+      ['#362C1F', '#FFD279'], // yellow
+      ['#242447', '#A791FF'], // purple
+      ['#092D2F', '#42C7B8'], // teal
+      ['#35221E', '#FC9775'], // orange
+      ['#092642', '#53A6FD'], // cobalt
+      ['#35271E', '#DBA685'], // brown
+      ['#321622', '#FB5061'], // red
+      ['#103529', '#25D366'], // green
+    ],
+  };
+  const AVATAR_GRAY = {
+    light: ['#EEEEEE', '#757778'],
+    dark: ['#242626', '#BDBDBD'],
+  };
+  // Official WhatsApp Beta ic-group-filled path and matching WDS person glyph.
+  const AVATAR_GLYPHS = {
+    person:
+      "<circle cx='12' cy='8' r='4'/><path d='M4 18.2c0-.66.18-1.26.52-1.78a3.2 3.2 0 0 1 1.32-1.2C7.66 14.37 9.75 14 12 14s4.34.37 6.16 1.22c.56.26 1.01.67 1.32 1.2.34.52.52 1.12.52 1.78v.8c0 .55-.2 1.02-.59 1.41-.39.4-.86.59-1.41.59H6c-.55 0-1.02-.2-1.41-.59A1.93 1.93 0 0 1 4 19v-.8Z'/>",
+    group:
+      "<path d='M1 17.2c0-.57.15-1.09.44-1.56a2.9 2.9 0 0 1 1.16-1.09 13.76 13.76 0 0 1 9.65-1.16c1.07.26 2.12.64 3.15 1.16.48.25.87.61 1.16 1.09.3.47.44 1 .44 1.56v.8c0 .55-.2 1.02-.59 1.41-.39.4-.86.59-1.41.59H3c-.55 0-1.02-.2-1.41-.59-.4-.39-.59-.86-.59-1.41v-.8ZM18.45 20a3.65 3.65 0 0 0 .55-2v-1a4 4 0 0 0-.61-2.11 5.4 5.4 0 0 0-1.74-1.74 12.61 12.61 0 0 1 4.5 1.4c.6.33 1.06.7 1.38 1.11.31.41.47.86.47 1.34v1c0 .55-.2 1.02-.59 1.41-.39.4-.86.59-1.41.59h-2.55ZM9 12a3.9 3.9 0 0 1-2.83-1.18A3.85 3.85 0 0 1 5 8c0-1.1.4-2.04 1.17-2.83A3.85 3.85 0 0 1 9 4c1.1 0 2.04.4 2.82 1.17A3.85 3.85 0 0 1 13 8c0 1.1-.4 2.04-1.18 2.82A3.85 3.85 0 0 1 9 12Zm10-4c0 1.1-.4 2.04-1.18 2.82a3.85 3.85 0 0 1-3.52 1.12 6.13 6.13 0 0 1-.7-.14A5.95 5.95 0 0 0 15 8a5.76 5.76 0 0 0-1.4-3.8c.23-.08.47-.14.7-.16.23-.03.47-.04.7-.04 1.1 0 2.04.4 2.82 1.17A3.85 3.85 0 0 1 19 8Z'/>",
+  };
   const avatarStyle = document.createElement('style');
   avatarStyle.textContent = `
     html[${AVATARS_HIDDEN}] ${AVATAR_PLACES} :is(img:not([src*="emoji.php"]), svg image):not([${AVATAR}]) { visibility: hidden !important; }
+    html[${AVATARS_HIDDEN}] [${AVATAR}="group-hidden"] { visibility: hidden !important; }
+    html[${AVATARS_HIDDEN}] [${AVATAR_GROUP}] {
+      position: relative !important;
+      border-radius: 50% !important;
+      overflow: hidden !important;
+    }
+    html[${AVATARS_HIDDEN}] [${AVATAR_GROUP}]::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background-image: var(--fmess-group-url);
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      z-index: 2;
+    }
   `;
   withRoot((root) => root.append(avatarStyle));
+  const isAvatarDark = () =>
+    Boolean(document.documentElement?.hasAttribute('data-fmess-dark') || document.documentElement?.classList?.contains('__fb-dark-mode'));
+  const avatarColorPair = (name, dark) => {
+    const mode = dark ? 'dark' : 'light';
+    const trimmed = String(name ?? '').trim();
+    if (!trimmed) return AVATAR_GRAY[mode];
+    const palette = AVATAR_PALETTES[mode];
+    let hash = 0x811c9dc5;
+    for (const c of trimmed) {
+      hash ^= c.codePointAt(0);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return palette[hash % palette.length];
+  };
   const initialPictures = new Map();
-  const initialPicture = (name) => {
-    const letter = (name.match(/[\p{L}\p{N}]/u)?.[0] ?? '').toLocaleUpperCase();
-    const colour = letter ? AVATAR_COLOURS[[...name].reduce((hash, c) => (hash * 31 + c.codePointAt(0)) >>> 0, 7) % AVATAR_COLOURS.length] : '#bcc0c4';
-    const key = `${letter}${colour}`;
+  const initialPicture = (name, kind = 'person') => {
+    const dark = isAvatarDark();
+    const role = kind === 'group' ? 'group' : 'person';
+    const [surface, content] = avatarColorPair(name, dark);
+    const key = `${dark ? 'd' : 'l'}:${role}:${surface}:${content}`;
     if (!initialPictures.has(key)) {
-      const text = letter
-        ? `<text x='20' y='20' dy='.35em' text-anchor='middle' font-family='-apple-system,system-ui,sans-serif' font-size='18' font-weight='600' fill='white'>${letter}</text>`
-        : '';
-      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='20' fill='${colour}'/>${text}</svg>`;
+      const transform = role === 'group' ? 'translate(9 9) scale(0.92)' : 'translate(10.5 10.5) scale(0.79)';
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><circle cx='20' cy='20' r='20' fill='${surface}'/><g transform='${transform}' fill='${content}'>${AVATAR_GLYPHS[role]}</g></svg>`;
       initialPictures.set(key, `data:image/svg+xml,${encodeURIComponent(svg)}`);
     }
     return initialPictures.get(key);
   };
-  // The name a picture stands for, from where it is; '' for a grey circle,
+  const findGroupContainer = (picture, scope) => {
+    if (picture.getBoundingClientRect().width <= 20) return null;
+    let best = null;
+    for (let el = picture.parentElement; el && el !== scope; el = el.parentElement) {
+      const box = el.getBoundingClientRect();
+      if (!box.width || box.width > 100 || box.height > 100 || Math.abs(box.width - box.height) > 6) continue;
+      const imgs = el.querySelectorAll('img:not([src*="emoji.php"]), svg image');
+      if (imgs.length >= 2) {
+        best = el;
+        // Stop at the first tight square container holding both overlapping avatars.
+        if (box.width >= 32) break;
+      }
+    }
+    return best;
+  };
+  const groupByThreadId = new Map();
+  const groupLookups = new Set();
+  // Asked before Messenger's modules (or the chat) were there: asked again
+  // each second, for a minute.
+  const groupsToAsk = new Map();
+  const ASK_TIMES = 60;
+  const threadIdFromHref = (href) => href?.match(/\/t\/(\d+)/)?.[1] ?? null;
+  const checkThreadGroup = (id) => {
+    if (!id || groupByThreadId.has(id) || groupLookups.has(id)) return;
+    const askAgain = () => {
+      const left = (groupsToAsk.get(id) ?? ASK_TIMES) - 1;
+      groupsToAsk.set(id, left);
+      if (left > 0) groupLookups.delete(id);
+    };
+    groupLookups.add(id);
+    try {
+      const req = typeof window !== 'undefined' && typeof window.require === 'function' ? window.require : null;
+      const util = req?.('LSMessagingThreadTypeUtil');
+      const ReQL = req?.('ReQL');
+      const dbPromise = req?.('LSDatabaseSingleton')?.LSDatabaseSingleton;
+      if (!util?.isGroup || !ReQL?.firstAsync || !dbPromise) return askAgain();
+      Promise.resolve(dbPromise)
+        .then((db) => {
+          const v = BigInt(id);
+          const key = [Number(v >> 32n), Number(v & 0xffffffffn)];
+          return ReQL.firstAsync(ReQL.fromTableAscending(db.tables.threads).getKeyRange(key));
+        })
+        .then((thread) => {
+          if (!thread) return askAgain();
+          const isGroup = Boolean(util.isGroup(thread.threadType));
+          groupByThreadId.set(id, isGroup);
+          groupsToAsk.delete(id);
+          if (isGroup) refreshSoon();
+        })
+        .catch(askAgain);
+    } catch {
+      askAgain();
+    }
+  };
+  const isThreadGroup = (id) => {
+    if (!id) return false;
+    if (groupByThreadId.has(id)) return groupByThreadId.get(id);
+    checkThreadGroup(id);
+    return false;
+  };
+  const isActiveChatGroup = () => {
+    const activeLink = document.querySelector('[role="navigation"] [role="row"] a[aria-current="page"]');
+    if (activeLink?.querySelector(`[${AVATAR_GROUP}]`)) return true;
+    const id = threadIdFromHref(activeLink?.getAttribute('href')) ?? (typeof location !== 'undefined' ? threadIdFromHref(location.pathname) : null);
+    return isThreadGroup(id);
+  };
+  const isRowGroup = (row) => {
+    if (!row) return false;
+    const link = row.querySelector('a[href*="/t/"]');
+    return isThreadGroup(threadIdFromHref(link?.getAttribute('href')));
+  };
+  // The name a picture stands for, from where it is; '' for WDS gray,
   // null for a picture that isn't a person's.
   const pictureName = (picture) => {
     const box = picture.getBoundingClientRect();
     if (!box.width || Math.abs(box.width - box.height) > 2 || box.width > 100) return box.width ? null : undefined;
     const row = picture.closest('[role="navigation"] [role="row"]');
-    if (row) return picture.tagName === 'IMG' ? row.querySelector('a[role="link"] span[dir="auto"]')?.textContent ?? '' : picture.closest('svg')?.getAttribute('aria-label') ?? '';
+    if (row) {
+      if (box.width <= 20) return picture.closest('svg')?.getAttribute('aria-label') ?? picture.getAttribute('alt') ?? '';
+      return picture.tagName === 'IMG' ? row.querySelector('a[role="link"] span[dir="auto"]')?.textContent ?? '' : picture.closest('svg')?.getAttribute('aria-label') ?? '';
+    }
     const header = picture.closest('[data-fmess-ui="chat-header"]');
     if (header) return header.querySelector('h1, h2, h3')?.textContent ?? '';
     if (picture.closest('[role="log"]')) return box.width > 40 ? null : box.width > 20 ? picture.getAttribute('alt') ?? '' : '';
     return picture.closest('svg')?.getAttribute('aria-label') ?? picture.getAttribute('alt') ?? '';
   };
   const coverPicture = (picture) => {
+    const scope = picture.closest(AVATAR_PLACES);
+    const inLog = Boolean(picture.closest('[role="log"]'));
+    if (scope && !inLog) {
+      const groupBox = findGroupContainer(picture, scope);
+      if (groupBox) {
+        const name = pictureName(picture) ?? (scope.querySelector('a[role="link"] span[dir="auto"], h1, h2, h3')?.textContent ?? '');
+        const url = initialPicture(name, 'group');
+        groupBox.setAttribute(AVATAR_GROUP, '');
+        groupBox.style.setProperty('--fmess-group-url', `url("${url}")`);
+        for (const memberPic of groupBox.querySelectorAll('img:not([src*="emoji.php"]), svg image')) {
+          memberPic.setAttribute(AVATAR, 'group-hidden');
+        }
+        return;
+      }
+    }
     const name = pictureName(picture);
     if (name === undefined) return;
     if (name === null) return picture.setAttribute(AVATAR, 'none');
-    const url = initialPicture(name);
+    const box = picture.getBoundingClientRect();
+    const row = picture.closest('[role="navigation"] [role="row"]');
+    const inHeader = Boolean(picture.closest('[data-fmess-ui="chat-header"]'));
+    const inDetails = Boolean(picture.closest('[data-fmess-ui="details"]'));
+    const isGroupTarget =
+      (inHeader && isActiveChatGroup()) ||
+      (inDetails && box.width >= 56 && isActiveChatGroup()) ||
+      (row && box.width >= 28 && isRowGroup(row));
+    const kind = isGroupTarget ? 'group' : 'person';
+    const url = initialPicture(name, kind);
     if (picture.tagName === 'IMG') picture.style.setProperty('content', `url("${url}")`, 'important');
     else {
       if (!picture.hasAttribute('data-fmess-href')) picture.setAttribute('data-fmess-href', picture.getAttribute('href') ?? picture.getAttribute('xlink:href') ?? '');
@@ -73,16 +244,33 @@
     }
     picture.removeAttribute(AVATAR);
   };
+  const clearGroupContainers = (root = document) => {
+    for (const box of root.querySelectorAll(`[${AVATAR_GROUP}]`)) {
+      box.style.removeProperty('--fmess-group-url');
+      box.removeAttribute(AVATAR_GROUP);
+    }
+  };
   const coverPicturesIn = (root) => {
     if (!privacy.hideAvatars) return;
-    for (const picture of root.querySelectorAll(`${AVATAR_PLACES} :is(img:not([src*="emoji.php"]), svg image):not([${AVATAR}])`)) coverPicture(picture);
+    for (const picture of root.querySelectorAll(AVATAR_SELECTOR)) coverPicture(picture);
   };
+  const refreshAllAvatars = () => {
+    if (!privacy.hideAvatars) return;
+    for (const picture of document.querySelectorAll(`[${AVATAR}="initial"], [${AVATAR}="group-hidden"]`)) {
+      uncoverPicture(picture);
+    }
+    clearGroupContainers(document);
+    coverPicturesIn(document);
+  };
+  let refreshFrame = 0;
+  const refreshSoon = () => (refreshFrame ||= requestAnimationFrame(() => ((refreshFrame = 0), refreshAllAvatars())));
   // New pictures are looked at in the frame they arrive in; a picture not
   // laid out yet (no size) waits for the next look. Facebook may also give a
   // picture already looked at another source (or another person): it is
   // looked at again, and a picture's own source kept for when the switch is
-  // turned off is the new one. (fMess's own initials don't count.)
+  // turned off is the new one. (fMess's own silhouettes don't count.)
   let pictureFrame = 0;
+  let lastAvatarDark = isAvatarDark();
   const avatarWatcher = new MutationObserver((records) => {
     for (const { type, target } of records) {
       if (type !== 'attributes' || !target.hasAttribute?.(AVATAR)) continue;
@@ -93,20 +281,41 @@
     }
     pictureFrame ||= requestAnimationFrame(() => ((pictureFrame = 0), coverPicturesIn(document)));
   });
+  // Light or dark is on the page's root alone: watching every element's class
+  // would run on each hover.
+  const syncAvatarMode = () => {
+    const nowDark = isAvatarDark();
+    if (nowDark === lastAvatarDark) return false;
+    lastAvatarDark = nowDark;
+    refreshAllAvatars();
+    return true;
+  };
+  const avatarModeWatcher = new MutationObserver(syncAvatarMode);
   let avatarTimer = 0;
   const setHideAvatars = (hide) => {
     if (hide === privacy.hideAvatars) return;
     privacy.hideAvatars = hide;
+    lastAvatarDark = isAvatarDark();
     withRoot((root) => root.toggleAttribute(AVATARS_HIDDEN, hide));
     avatarWatcher.disconnect();
+    avatarModeWatcher.disconnect();
     clearInterval(avatarTimer);
     cancelAnimationFrame(pictureFrame);
     pictureFrame = 0;
     if (hide) {
-      withRoot((root) => avatarWatcher.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] }));
-      avatarTimer = setInterval(() => coverPicturesIn(document), 1000);
+      withRoot((root) => {
+        avatarWatcher.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
+        avatarModeWatcher.observe(root, { attributes: true, attributeFilter: ['data-fmess-dark', 'class'] });
+      });
+      avatarTimer = setInterval(() => {
+        for (const id of [...groupsToAsk.keys()]) checkThreadGroup(id);
+        if (!syncAvatarMode()) coverPicturesIn(document);
+      }, 1000);
       coverPicturesIn(document);
-    } else for (const picture of document.querySelectorAll(`[${AVATAR}]`)) uncoverPicture(picture);
+    } else {
+      for (const picture of document.querySelectorAll(`[${AVATAR}]`)) uncoverPicture(picture);
+      clearGroupContainers(document);
+    }
   };
   setHideAvatars(Boolean(settings.hideAvatars));
 
