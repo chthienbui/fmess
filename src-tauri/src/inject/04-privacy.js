@@ -391,9 +391,10 @@
     html[${REDACT}] [role="main"] [role="log"] [role="button"]:is(:has(img[src*="emoji.php"]), [aria-label*="reaction" i], [aria-label*="cảm xúc" i]) {
       filter: grayscale(1) contrast(0) brightness(0.6) !important;
     }
-    /* Exclude composer input and buttons so composition remains visible */
+    /* Exclude composer input and buttons so composition remains visible.
+       Their colours stay Messenger's or the theme's: a forced "inherit" took
+       the page's black, and the buttons went dark on a dark chat. */
     html[${REDACT}] :is([role="textbox"], [role="textbox"] *, input, textarea, [data-fmess-ui="composer"], [data-fmess-ui="composer"] *) {
-      color: inherit !important;
       -webkit-text-fill-color: initial !important;
       user-select: auto !important;
     }
