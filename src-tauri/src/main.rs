@@ -114,6 +114,10 @@ fn main() {
                     // Keep running in the tray and Dock so messages keep arriving.
                     api.prevent_close();
                     let _ = window.hide();
+                    #[cfg(windows)]
+                    if let Some(window) = window.app_handle().get_webview_window(MAIN_WINDOW) {
+                        webview::rest_in_tray(&window);
+                    }
                 } else {
                     window.app_handle().exit(0);
                 }
@@ -131,6 +135,8 @@ fn main() {
 
 pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        #[cfg(windows)]
+        webview::leave_tray(&window);
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();

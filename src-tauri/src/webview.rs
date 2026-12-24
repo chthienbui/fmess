@@ -82,8 +82,69 @@ pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -
     if settings.zoom != 1.0 {
         let _ = window.set_zoom(settings.zoom);
     }
+    #[cfg(windows)]
+    if launched_at_login && settings.start_hidden {
+        rest_in_tray(&window);
+    }
     retry_until_loaded(window);
     Ok(())
+}
+
+/// Whether fMess sits in the tray, its window closed (Windows).
+#[cfg(windows)]
+static IN_TRAY: AtomicBool = AtomicBool::new(false);
+
+/// Windows: once fMess has sat in the tray for a minute, WebView2 may give back
+/// memory: it drops what it can make again and lets Windows page out the rest.
+/// The page's scripts and connections go on, so messages and notifications
+/// keep coming (TrySuspend would stop them). It lasts until `leave_tray`.
+#[cfg(windows)]
+pub fn rest_in_tray<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    IN_TRAY.store(true, Ordering::Relaxed);
+    let window = window.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(60));
+        if !IN_TRAY.load(Ordering::Relaxed) || window.is_visible().unwrap_or(true) {
+            return;
+        }
+        // A call's window runs in the same process as the chats.
+        if window.app_handle().webview_windows().keys().any(|label| label.starts_with(POPUP_PREFIX)) {
+            continue;
+        }
+        return use_little_memory(&window, true);
+    });
+}
+
+/// Windows: the window is about to show, or a call to open.
+#[cfg(windows)]
+pub fn leave_tray<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    if IN_TRAY.swap(false, Ordering::Relaxed) {
+        use_little_memory(window, false);
+    }
+}
+
+#[cfg(windows)]
+fn use_little_memory<R: Runtime>(window: &tauri::WebviewWindow<R>, little: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows_core::Interface;
+
+    let _ = window.with_webview(move |webview| unsafe {
+        // The window may have shown again on the way here.
+        if little && !IN_TRAY.load(Ordering::Relaxed) {
+            return;
+        }
+        // Since WebView2 114; an older one keeps its memory.
+        let Ok(core) = webview.controller().CoreWebView2().and_then(|core| core.cast::<ICoreWebView2_19>()) else {
+            return;
+        };
+        let level = if little { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+        let result = core.SetMemoryUsageTargetLevel(level);
+        #[cfg(debug_assertions)]
+        eprintln!("[memory] little: {little}, {result:?}");
+        let _ = result;
+    });
 }
 
 /// WebKit draws a page at most about 60 times a second, even on a 120 Hz
@@ -390,6 +451,10 @@ fn open_popup<R: Runtime>(
     }
     #[cfg(debug_assertions)]
     eprintln!("[popup] in app {}", crate::probe::loggable(&url));
+    #[cfg(windows)]
+    if let Some(main) = app.get_webview_window(MAIN_WINDOW) {
+        leave_tray(&main);
+    }
     static NEXT_POPUP: AtomicUsize = AtomicUsize::new(1);
     let label = format!("{POPUP_PREFIX}{}", NEXT_POPUP.fetch_add(1, Ordering::Relaxed));
     let size = features.size().map(|size| (size.width, size.height));
