@@ -10,7 +10,7 @@
 #   tests/app/fuzz-check.sh [seed] [steps, default 40] [runs, default 1] [looks]
 #
 # Looks, one per run in turn (default all): messenger (Messenger's own),
-# zalo, whatsapp, teams, or any theme in src-tauri/themes/. Put in the page
+# zalo, whatsapp, teams, gchat, or any theme in src-tauri/themes/. Put in the page
 # as Settings would, not saved.
 #
 # The same seed does the same steps again (Messenger's live data aside), to
@@ -28,7 +28,7 @@ cd "$(dirname "$0")/../.."
 SEED="${1:-}"
 STEPS="${2:-40}"
 RUNS="${3:-1}"
-LOOKS=(${4:-messenger zalo whatsapp teams})
+LOOKS=(${4:-messenger zalo whatsapp teams gchat})
 CONFIG="${FMESS_FUZZ_CONFIG:-$HOME/.config/fmess/fuzz.json}"
 OUT="${FUZZ_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/fmess-fuzz.XXXXXX")}"
 APP=src-tauri/target/debug/bundle/macos/fMess.app
