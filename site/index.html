@@ -28,9 +28,27 @@
     const theme = localStorage.getItem('fmess.theme');
     if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
   } catch {}
+  const isDark = () =>
+    (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  // The language asked for in the link, then the one chosen here before, then
+  // the browser's. Known before the first screenshot, which would otherwise
+  // load twice: in English, then in the visitor's language.
+  document.documentElement.lang = (() => {
+    const LANGUAGES = ['en', 'vi'];
+    const asked = new URLSearchParams(location.search).get('lang');
+    if (LANGUAGES.includes(asked)) return asked;
+    try {
+      const saved = localStorage.getItem('fmess.language');
+      if (LANGUAGES.includes(saved)) return saved;
+    } catch {}
+    return (navigator.languages ?? [navigator.language]).map((tag) => String(tag).slice(0, 2).toLowerCase()).find((code) => LANGUAGES.includes(code)) ?? 'en';
+  })();
+  // The hero's screenshots come in each language, light and dark.
+  const shotSrc = (img) =>
+    `assets/shot-${img.dataset.shot}${document.documentElement.lang === 'vi' ? '-vi' : ''}${isDark() ? '-dark' : ''}.webp?v=2`;
 </script>
 <script src="assets/vendor/motion-14.3.0.js" defer></script>
-<script src="assets/site.js?v=15" defer></script>
+<script src="assets/site.js?v=16" defer></script>
 <link rel="stylesheet" href="assets/site.css?v=12">
 <!-- What fMess is, for search engines and AI assistants (schema.org). -->
 <script type="application/ld+json">
@@ -167,13 +185,16 @@
       <figure class="shot" aria-roledescription="carousel">
         <div class="viewport">
           <div class="track">
-            <img class="on" data-shot="messenger" src="assets/shot-messenger.webp?v=2" width="880" height="600" alt="fMess on a Mac: the chat list and a chat, in Messenger's own look" data-i18n-alt="shot_messenger">
-            <img data-shot="zalo" src="assets/shot-zalo.webp?v=2" width="880" height="600" alt="The same chat with fMess's Zalo theme" data-i18n-alt="shot_zalo">
-            <img data-shot="whatsapp" src="assets/shot-whatsapp.webp?v=2" width="880" height="600" alt="The same chat with fMess's WhatsApp theme" data-i18n-alt="shot_whatsapp">
-            <img data-shot="teams" src="assets/shot-teams.webp?v=2" width="880" height="600" alt="The same chat with fMess's Teams theme" data-i18n-alt="shot_teams">
-            <img data-shot="gchat" src="assets/shot-gchat.webp?v=2" width="880" height="600" alt="The same chat with fMess's Google Chat theme" data-i18n-alt="shot_gchat">
+            <img class="on" data-shot="messenger" width="880" height="600" alt="fMess on a Mac: the chat list and a chat, in Messenger's own look" data-i18n-alt="shot_messenger">
+            <img data-shot="zalo" width="880" height="600" alt="The same chat with fMess's Zalo theme" data-i18n-alt="shot_zalo">
+            <img data-shot="whatsapp" width="880" height="600" alt="The same chat with fMess's WhatsApp theme" data-i18n-alt="shot_whatsapp">
+            <img data-shot="teams" width="880" height="600" alt="The same chat with fMess's Teams theme" data-i18n-alt="shot_teams">
+            <img data-shot="gchat" width="880" height="600" alt="The same chat with fMess's Google Chat theme" data-i18n-alt="shot_gchat">
           </div>
         </div>
+        <!-- The first screenshot now; the others when their turn comes (loadShots in assets/site.js). -->
+        <script>{ const img = document.querySelector('.track img'); img.src = shotSrc(img); }</script>
+        <noscript><style>.shot { display: none; }</style></noscript>
         <figcaption>
           <span class="looks" role="group" aria-label="Themes" data-i18n-label="themes_label"><button type="button" aria-pressed="true">Messenger</button><button type="button" aria-pressed="false">Zalo</button><button type="button" aria-pressed="false">WhatsApp</button><button type="button" aria-pressed="false">Teams</button><button type="button" aria-pressed="false">Google Chat</button></span>
           <strong class="shot-title" data-i18n="shot_title">Messenger, dressed as Zalo, WhatsApp, Teams or Google Chat. Why not?</strong>
@@ -299,7 +320,7 @@
           </tr>
           <tr>
             <th data-i18n="cmp_size">Mac download</th>
-            <td class="us">4.3 MB</td>
+            <td class="us">6.7 MB</td>
             <td>9.6 MB</td>
             <td>98 MB</td>
             <td>160 MB</td>
