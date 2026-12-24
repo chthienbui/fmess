@@ -48,7 +48,7 @@
   --gc-ring: #ffffff;
   --gc-shadow1: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
   --gc-shadow2: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
-  --gc-toolbar-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  --gc-toolbar-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
   --gc-chevron: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%231f1f1f%22%3E%3Cpath d=%22m12 15.375-6-6 1.4-1.4 4.6 4.6 4.6-4.6 1.4 1.4Z%22/%3E%3Cpath d=%22%22/%3E%3C/svg%3E");
   --gc-chevron-off: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%231f1f1f61%22%3E%3Cpath d=%22m12 15.375-6-6 1.4-1.4 4.6 4.6 4.6-4.6 1.4 1.4Z%22/%3E%3Cpath d=%22%22/%3E%3C/svg%3E");
   --gc-logo: url("data:image/png;base64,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");
@@ -95,7 +95,7 @@ html[data-fmess-dark] {
   --gc-hover: rgba(196, 199, 197, 0.08);
   --gc-menu-hover: rgba(227, 227, 227, 0.08);
   --gc-in: #303030;
-  --gc-out: #004a77;
+  --gc-out: #0842a0;
   --gc-react-line: #0842a0;
   --gc-send-off: #5f6368;
   --gc-tip: #e3e3e3;
@@ -1390,6 +1390,19 @@ html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="pres
   flex: 0 0 70px !important;
   width: 70px !important;
 }
+/* What you quoted, and the line over it, end where your bubble does. */
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > div:not([role]) > [role="presentation"]:has(> [role="presentation"]:first-child > [role="presentation"] > [role="none"]) > [role="presentation"]:first-child {
+  flex: 0 0 70px !important;
+  width: 70px !important;
+}
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="presentation"]:has(+ [role="presentation"] + div:not([role]) > [role="presentation"] > [role="presentation"]:first-child > [role="presentation"] > [role="none"]) {
+  --gc-own-quote: 1;
+}
+@container style(--gc-own-quote: 1) {
+  h4 > [role="none"] > [role="presentation"] {
+    padding-right: 84px !important;
+  }
+}
 /* Others' messages: Chat's 32px picture, 18px in, 16px before the bubble
    (rows without the picture keep the same room). */
 html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="presentation"] > [role="presentation"]:first-child > [role="presentation"] > [role="presentation"] {
@@ -1405,6 +1418,39 @@ html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > div:not([ro
 html[data-fmess-chats] [role="main"] [data-message-id] [dir="auto"] {
   font-size: 14px !important;
   line-height: 20px !important;
+}
+/* Your bubble under the pointer: Chat's 8% of its primary over it. */
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"]:hover {
+  --chat-outgoing-message-bubble-background-color: color-mix(in srgb, var(--gc-primary) 8%, var(--gc-out)) !important;
+}
+/* The colour of the message's bubble, for the parts drawn here: yours or
+   others'. The first is the quoted message's row, the second the message's. */
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] {
+  --gc-bubble: var(--gc-in);
+}
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > div:not([role]) > [role="presentation"]:has(> [role="presentation"]:first-child > [role="presentation"] > [role="none"]),
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="presentation"]:has(> [role="presentation"]:first-child > [role="presentation"] > [role="none"]) {
+  --gc-bubble: var(--gc-out);
+}
+/* A quoted message: Chat's white box in a 2px line of the bubble's colour,
+   its words grey. (Chat has it inside the bubble; Messenger, above.) */
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > div:not([role]) > [role="presentation"] [role="button"] > div > div > [role="presentation"] {
+  background: var(--gc-card) !important;
+  box-shadow: inset 0 0 0 2px var(--gc-bubble) !important;
+}
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > div:not([role]) > [role="presentation"] [role="button"] [dir="auto"] * {
+  color: var(--gc-fg2) !important;
+}
+/* Only emoji: in a bubble like any message (Messenger shows them bare). */
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="presentation"] div:not([role]) > div[dir="auto"]:has(> span:first-child > img) {
+  padding: 8px 12px !important;
+  border-radius: 20px !important;
+  background: var(--gc-bubble) !important;
+}
+/* Links: underlined, in the primary colour. */
+html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="presentation"] [dir="auto"] a[href] {
+  color: var(--gc-primary) !important;
+  text-decoration: underline !important;
 }
 /* Someone typing: their picture and dots in line with the messages'. */
 html[data-fmess-chats] [role="main"] [role="log"] [aria-hidden="true"]:not([data-message-id] *):has(> div[role="presentation"] + div [role="presentation"]) > div[role="presentation"]:first-child {
@@ -1470,9 +1516,11 @@ html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > div:not([ro
 
 /* A message's hover actions: Chat's toolbar (page tint, 12px corners, a
    soft shadow) above the message, at its right: three quick reactions
-   (fMess adds them), add reaction, reply, more, in Chat's icons. */
+   (fMess adds them), add reaction, reply, more, in Chat's icons. Chat's
+   three are 👍 😂 🙏; Messenger's picker has no 😂 or 🙏, and a click on
+   one would do nothing, so its nearest: 👍 😆 ❤️. */
 html[data-fmess-chats] {
-  --fmess-quick-reactions: 1f44d 2764 1f602;
+  --fmess-quick-reactions: 1f44d 1f606 2764;
 }
 html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="presentation"]:has(> [role="presentation"]:first-child > [role="presentation"] > [role="none"]) {
   --gc-own: 1;
@@ -1505,6 +1553,23 @@ html[data-fmess-chats] [role="main"] [role="toolbar"] > [role="presentation"] > 
   background: var(--gc-page) !important;
   box-shadow: var(--gc-toolbar-shadow) !important;
 }
+/* With the quick reactions it is two cards, 4px apart: theirs (112 wide), and
+   the actions', drawn behind them on ::before. */
+html[data-fmess-chats] [role="main"] [role="toolbar"] > [role="presentation"] > [role="presentation"]:has(> .fmess-quick-reactions) {
+  gap: 0 !important;
+  padding: 0 8px 0 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-fmess-chats] [role="main"] [role="toolbar"] > [role="presentation"] > [role="presentation"]:has(> .fmess-quick-reactions)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 116px;
+  border-radius: 4px 12px 12px 4px;
+  background: var(--gc-page);
+  box-shadow: var(--gc-toolbar-shadow);
+}
 html[data-fmess-chats] [role="main"] [data-scope="messages_table"]:not(:hover):not(:has([aria-expanded="true"], :focus-visible)) [role="toolbar"] > [role="presentation"] > [role="presentation"]:has([role="button"]) {
   display: none !important;
 }
@@ -1519,8 +1584,15 @@ html[data-fmess-chats] [role="main"] [data-scope="messages_table"]:not(:hover):n
     display: flex !important;
     flex: none !important;
     align-items: center !important;
-    gap: 2px !important;
+    gap: 4px !important;
     order: 0;
+    height: 36px !important;
+    box-sizing: border-box !important;
+    margin-right: 12px !important;
+    padding: 0 12px 0 8px !important;
+    border-radius: 12px 4px 4px 12px !important;
+    background: var(--gc-page) !important;
+    box-shadow: var(--gc-toolbar-shadow) !important;
   }
   .fmess-quick-reaction {
     display: flex !important;
@@ -1544,6 +1616,7 @@ html[data-fmess-chats] [role="main"] [data-scope="messages_table"]:not(:hover):n
   span:has(> div > [role="button"]),
   div:not(.fmess-quick-reactions):has(> [role="button"]) {
     flex: none !important;
+    box-shadow: none !important;
     width: 28px !important;
     height: 28px !important;
   }
@@ -1554,6 +1627,7 @@ html[data-fmess-chats] [role="main"] [data-scope="messages_table"]:not(:hover):n
     width: 28px !important;
     height: 28px !important;
     border-radius: 14px !important;
+    background-color: transparent !important;
     --hover-overlay: var(--gc-hover) !important;
     --primary-icon: var(--gc-fg) !important;
     --secondary-icon: var(--gc-fg) !important;
