@@ -14,6 +14,7 @@ const TRANSLATIONS = {
     nav_notifications: "Thông báo",
     nav_shortcuts: "Phím tắt",
     nav_compare: "So sánh",
+    nav_changelog: "Có gì mới",
     nav_faq: "Hỏi đáp",
     nav_download: "Tải về",
     eyebrow: "Meta đã khai tử Messenger cho máy tính. <b>fMess hồi sinh nó.</b>",
@@ -31,10 +32,11 @@ const TRANSLATIONS = {
     shot_zalo: "Cùng đoạn chat đó với theme Zalo của fMess",
     shot_whatsapp: "Cùng đoạn chat đó với theme WhatsApp của fMess",
     shot_teams: "Cùng đoạn chat đó với theme Teams của fMess",
+    shot_gchat: "Cùng đoạn chat đó với theme Google Chat của fMess",
     themes_label: "Giao diện",
     theme_toggle: "Chế độ tối",
-    shot_title: "Dùng Zalo, WhatsApp, Teams để chat Messenger, tại sao không?",
-    shot_note: "Giao diện Zalo, WhatsApp, Teams nhưng thực chất là Messenger. Tha hồ tám giữa giờ làm, hoặc đơn giản là muốn thử điều gì đó mới mẻ.",
+    shot_title: "Dùng Zalo, WhatsApp, Teams, Google Chat để chat Messenger, tại sao không?",
+    shot_note: "Giao diện Zalo, WhatsApp, Teams, Google Chat nhưng thực chất là Messenger. Tha hồ tám giữa giờ làm, hoặc đơn giản là muốn thử điều gì đó mới mẻ.",
     mock_chats: "Đoạn chat",
     mock_search: "Tìm kiếm trên Messenger",
     mock_dinner: "Tối nay đi ăn không? 🍜",
@@ -101,6 +103,8 @@ const TRANSLATIONS = {
     mac_brew: "Hoặc dùng Homebrew: <code>brew install --cask toanbku/tap/fmess</code>",
     mac_which: "Không chắc? Menu Apple → About This Mac: dòng “Chip Apple M…” là Apple silicon.",
     intel_link: "Mac dùng chip Intel? Tải bản này.",
+    changelog_title: "Có gì mới",
+    all_releases: "Xem ghi chú của mọi phiên bản trên GitHub",
     all_files: "Tất cả file và ghi chú phát hành",
     latest_version: "Phiên bản mới nhất: {version}",
     windows_note: "Windows báo “Windows protected your PC”? Bấm <b>More info</b> rồi <b>Run anyway</b>. fMess chưa được ký số cho Windows.",
@@ -134,7 +138,7 @@ const TRANSLATIONS = {
     cmp_sep2: "Tháng 9/2026",
     cmp_jan: "Tháng 1/2026, trước khi messenger.com đóng cửa",
     cmp_why: "<b>Vì sao mã nguồn mở quan trọng ở đây.</b> App Messenger nào cũng giữ phiên đăng nhập Facebook của bạn và thấy mọi tin nhắn bạn gửi, nhận. Mã nguồn của fMess công khai, nên bạn hay bất kỳ ai cũng kiểm tra được app làm gì với chúng, và tự build lấy. Với app đóng mã nguồn, bạn chỉ có thể tin lời nhà phát triển.",
-    cmp_also: "<b>fMess còn có:</b> thông báo kèm ảnh người gửi và trả lời nhanh, gọi điện trong chat mã hoá (macOS), giao diện Zalo, WhatsApp và Teams, ẩn ảnh đại diện, kéo thả file vào chat, kéo đổi độ rộng các khung, và phím tắt như app cũ.",
+    cmp_also: "<b>fMess còn có:</b> thông báo kèm ảnh người gửi và trả lời nhanh, gọi điện trong chat mã hoá (macOS), giao diện Zalo, WhatsApp, Teams và Google Chat, ẩn ảnh đại diện, kéo thả file vào chat, kéo đổi độ rộng các khung, và phím tắt như app cũ.",
     cmp_note: "Lấy từ trang GitHub của từng dự án và bản tải về mới nhất cho Mac (Apple silicon), kiểm tra ngày 1/11/2026. Chữ ký theo kết quả kiểm tra của chính macOS (spctl).",
     faq_title: "Hỏi đáp",
     q1: "fMess có phải sản phẩm của Meta?",
@@ -202,6 +206,64 @@ const chosenLanguage = () => {
   return browser.find((code) => Object.hasOwn(TRANSLATIONS, code)) ?? 'en';
 };
 
+// What's new: the newest versions' notes from GitHub, in the page's language.
+// A release's notes are English, then a line "---", then Vietnamese (the app's
+// update prompt reads them the same way). They are put in as text, never HTML.
+let releases = [];
+const inline = (text) =>
+  text
+    .replace(/ \(#\d+(, #\d+)*\)/g, '')
+    .replace(/ (Fixes|For) #\d+\./g, '')
+    .split(/(\*\*[^*]+\*\*|`[^`]+`)/)
+    .filter(Boolean)
+    .map((part) => {
+      const tag = part.startsWith('**') ? 'b' : part.startsWith('`') ? 'code' : null;
+      if (!tag) return part;
+      const el = document.createElement(tag);
+      el.textContent = part.slice(tag === 'b' ? 2 : 1, tag === 'b' ? -2 : -1);
+      return el;
+    });
+const notesIn = (body, language) => {
+  const [first, vietnamese] = body.replace(/\r/g, '').split(/\n---\n([\s\S]*)/);
+  const box = document.createElement('div');
+  box.className = 'notes';
+  let skipping = false;
+  for (const line of ((language === 'vi' && vietnamese) || first).split('\n')) {
+    const text = line.trim();
+    // Notes for contributors stay on GitHub.
+    if (/^#+ /.test(text)) skipping = /contributors/i.test(text);
+    if (skipping || /^- \*\*Cho người đóng góp/.test(text)) continue;
+    if (!text || /^\*\*Tiếng Việt:?\*\*:?$/.test(text)) continue;
+    const bullet = /^[-*•] /.test(text);
+    if (bullet && box.lastElementChild?.tagName !== 'UL') box.append(document.createElement('ul'));
+    const el = document.createElement(bullet ? 'li' : /^#+ /.test(text) ? 'h3' : 'p');
+    el.append(...inline(text.replace(/^([-*•]|#+) /, '')));
+    (bullet ? box.lastElementChild : box).append(el);
+  }
+  return box;
+};
+const showReleases = (language) => {
+  const list = document.getElementById('releases');
+  if (!list || !releases.length) return;
+  const open = new Set([...list.children].flatMap((el, i) => (el.open ? [i] : [])));
+  if (!list.children.length) open.add(0);
+  list.replaceChildren(
+    ...releases.map((release, i) => {
+      const item = document.createElement('details');
+      item.open = open.has(i);
+      const summary = document.createElement('summary');
+      const name = document.createElement('span');
+      const date = document.createElement('time');
+      date.dateTime = release.published_at;
+      date.textContent = new Date(release.published_at).toLocaleDateString(language, { day: 'numeric', month: 'long', year: 'numeric' });
+      name.append(`fMess ${release.tag_name.replace(/^v/, '')} `, date);
+      summary.append(name);
+      item.append(summary, notesIn(release.body ?? '', language));
+      return item;
+    }),
+  );
+};
+
 const english = new Map();
 const setLanguage = (language) => {
   const words = TRANSLATIONS[language] ?? {};
@@ -235,6 +297,7 @@ const setLanguage = (language) => {
     line.textContent = word('latest_version').replace('{version}', latestVersion);
     line.hidden = false;
   }
+  showReleases(language);
   for (const button of document.querySelectorAll('.lang button')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language));
   }
@@ -249,11 +312,12 @@ if (heroLink && HERO_DOWNLOAD[system]) {
   if (system === 'mac') document.getElementById('download-intel').hidden = false;
 }
 setLanguage(chosenLanguage());
-// The newest version's number, from GitHub; the links work without it.
-fetch('https://api.github.com/repos/toanbku/fmess/releases/latest')
-  .then((response) => (response.ok ? response.json() : null))
-  .then((release) => {
-    latestVersion = release?.tag_name?.replace(/^v/, '') ?? null;
+// The newest versions, from GitHub; the links work without them.
+fetch('https://api.github.com/repos/toanbku/fmess/releases?per_page=5')
+  .then((response) => (response.ok ? response.json() : []))
+  .then((list) => {
+    releases = list.filter((release) => !release.draft && !release.prerelease);
+    latestVersion = releases[0]?.tag_name.replace(/^v/, '') ?? null;
     if (latestVersion) setLanguage(document.documentElement.lang);
   })
   .catch(() => {});

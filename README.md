@@ -37,7 +37,7 @@ a window of their own again and makes it feel like the old app.
 - **Block Typing.** Nobody sees "typing…" while you draft.
 - **Messenger's settings in one place.** Sounds, Do Not Disturb, dark mode and
   active status next to fMess's own, synced with your phone.
-- **Themes.** Messenger's own look, or Zalo, WhatsApp and Teams looks, each in light
+- **Themes.** Messenger's own look, or Zalo, WhatsApp, Teams and Google Chat looks, each in light
   and dark. Add your own from a CSS file.
 - **Keyboard first.** Shortcuts below; opening a chat puts the cursor in its message box.
 - **Zoomable photos.** Pinch or double-click in the photo viewer.

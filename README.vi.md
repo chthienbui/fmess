@@ -38,7 +38,7 @@ trải nghiệm như ứng dụng gốc.
 - **Ẩn trạng thái đang nhập.** Đối phương không thấy "đang nhập…" khi bạn soạn tin.
 - **Cài đặt Messenger tập trung.** Âm thanh, Không làm phiền, Dark Mode và trạng
   thái hoạt động nằm cạnh cài đặt của fMess, đồng bộ với điện thoại.
-- **Theme.** Giao diện Messenger gốc, hoặc kiểu Zalo, WhatsApp, Teams, đủ cả sáng lẫn
+- **Theme.** Giao diện Messenger gốc, hoặc kiểu Zalo, WhatsApp, Teams, Google Chat, đủ cả sáng lẫn
   tối. Tự thêm theme của bạn từ một file CSS.
 - **Tối ưu bàn phím.** Phím tắt bên dưới; mở đoạn chat là con trỏ nằm sẵn trong ô soạn tin.
 - **Zoom ảnh mượt mà.** Chụm hai ngón hoặc nhấp đúp trong trình xem ảnh.
