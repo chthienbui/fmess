@@ -9,6 +9,8 @@ rust-version = "1.80"
 
 [build-dependencies]
 tauri-build = { version = "2.7.4", features = [] }
+# Takes the fonts out of the built-in themes (build.rs).
+base64 = "0.21"
 
 [dependencies]
 tauri = { version = "2.12.5", features = ["tray-icon", "image-png", "image-ico"] }
