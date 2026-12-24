@@ -240,20 +240,29 @@
     const until = int64(chat.muteExpireTimeMs);
     return until === -1n || until > BigInt(Math.floor(serverNow()));
   };
-  const unreadChats = async (rows) => {
-    let isUnreadInMessenger = null;
+  // Messenger's copy of the chats and its test for an unread one; null when
+  // Facebook changed something this relies on.
+  const messengerChats = async () => {
     try {
       await loadModules(['ReQL', 'LSDatabaseSingleton', 'MWPIsThreadUnread']);
       const ReQL = window.require('ReQL');
-      const db = await window.require('LSDatabaseSingleton').LSDatabaseSingleton;
+      const { threads } = (await window.require('LSDatabaseSingleton').LSDatabaseSingleton).tables;
       const { isThreadUnreadForViewer } = window.require('MWPIsThreadUnread');
-      if (typeof isThreadUnreadForViewer === 'function') {
-        isUnreadInMessenger = async (thread) => {
-          const chat = await ReQL.firstAsync(ReQL.fromTableAscending(db.tables.threads).getKeyRange(int64Key(thread)));
-          return chat ? isThreadUnreadForViewer(chat) && !isMutedChat(chat) : undefined;
-        };
-      }
-    } catch {}
+      if (!threads || typeof isThreadUnreadForViewer !== 'function') return null;
+      return { ReQL, threads, isUnread: (chat) => isThreadUnreadForViewer(chat) && !isMutedChat(chat) };
+    } catch {
+      return null;
+    }
+  };
+  const unreadChats = async (rows) => {
+    const messenger = await messengerChats();
+    const isUnreadInMessenger =
+      messenger &&
+      (async (thread) => {
+        const { ReQL, threads, isUnread } = messenger;
+        const chat = await ReQL.firstAsync(ReQL.fromTableAscending(threads).getKeyRange(int64Key(thread)));
+        return chat ? isUnread(chat) : undefined;
+      });
     const counted = new Set();
     const unread = [];
     for (const row of rows) {
@@ -267,6 +276,28 @@
     // Whether Messenger's copy answered: then no chat means none to count.
     unread.fromMessenger = Boolean(isUnreadInMessenger);
     return unread;
+  };
+  // The number on the Dock and the taskbar: the unread ones among the inbox's
+  // newest chats, read in Messenger's copy in the order the list shows them
+  // (the index Facebook's own badge reads). Counted in the list, the number
+  // followed how many rows it had loaded, so a taller window or a theme with
+  // lower rows showed more, and changing the theme looked like new mail (#98).
+  // Not every chat Messenger has: it keeps about a hundred, and unread ones
+  // from months ago would keep the badge up for good. The list loads about
+  // twenty before it is scrolled.
+  const COUNTED_CHATS = 20;
+  const countUnreadChats = async () => {
+    const messenger = await messengerChats();
+    if (messenger) {
+      const { ReQL, threads, isUnread } = messenger;
+      try {
+        const inbox = ReQL.fromTableDescending(threads.index('parentThreadKeyLastActivityTimestampMs')).getKeyRange(int64Key(0));
+        const newest = await ReQL.toArrayAsync(inbox.take(COUNTED_CHATS));
+        // None: not synced yet, or an inbox kept some other way.
+        if (newest.length) return newest.filter(isUnread).length;
+      } catch {}
+    }
+    return (await unreadChats(chatLinks().slice(0, COUNTED_CHATS))).length;
   };
   const chatSummary = (row) => {
     const texts = rowTexts(row).filter((part) => part.visible).map((part) => part.text);

@@ -1,8 +1,23 @@
-  // The Dock badge counts unread chats in the list, muted ones left out (see
-  // unreadChats); the page title counts Facebook's own notifications instead.
+  // The Dock badge counts the newest chats that are unread, muted ones left out
+  // (see countUnreadChats); the page title counts Facebook's own notifications
+  // instead.
   let lastUnread = -1;
-  // Reading the list lays the page out, so it is read again only after the
-  // list has changed: a message came in, a chat was read or muted.
+  // They are counted again only after a change: a message came in, a chat was
+  // read or muted. Messenger's copy says so, also while the list is out of
+  // sight (a narrow window, a search, the archive); the list says so too, in
+  // case that copy can't be read.
+  let watchingChats = false;
+  const watchChats = async () => {
+    const messenger = await messengerChats();
+    if (!messenger || watchingChats) return;
+    const { ReQL, threads } = messenger;
+    try {
+      ReQL.fromTableAscending(threads).subscribe(() => {
+        listChanged = true;
+      });
+      watchingChats = true;
+    } catch {}
+  };
   let watchedList = null;
   let listChanged = true;
   let counting = false;
@@ -25,7 +40,8 @@
     counting = true;
     let count;
     try {
-      count = (await unreadChats(chatLinks())).length;
+      if (!watchingChats) await watchChats();
+      count = await countUnreadChats();
     } finally {
       counting = false;
     }
