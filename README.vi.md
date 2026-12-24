@@ -106,7 +106,8 @@ fMess hiển thị facebook.com/messages bằng webview có sẵn của hệ đi
 đăng nhập trực tiếp trên trang của Facebook; fMess không thấy mật khẩu, không có
 máy chủ riêng và không gửi dữ liệu phân tích. Trang web chỉ được nhờ fMess làm vài
 việc như hiện thông báo (`src-tauri/capabilities/messenger-web.json`), không đọc
-được file hay chạy chương trình trên máy bạn.
+được file hay chạy chương trình trên máy bạn. [Chính sách quyền riêng
+tư](https://fmess.app/privacy?lang=vi) ghi rõ gửi gì cho ai, lưu gì trên máy và cách xóa.
 
 ## Tự làm theme
 

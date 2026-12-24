@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy - fMess</title>
+<meta name="description" content="What fMess and fmess.app send, to whom, what stays on your computer, and how to delete it.">
+<meta name="theme-color" content="#141417">
+<link rel="canonical" href="https://fmess.app/privacy">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png?v=2">
+<script>
+  // Colours and language as chosen on the main page; this page loads no analytics.
+  try {
+    const theme = localStorage.getItem('fmess.theme');
+    if (theme) document.documentElement.dataset.theme = theme;
+  } catch {}
+  document.documentElement.lang = (() => {
+    const known = (code) => (['en', 'vi'].includes(code) ? code : null);
+    let saved = null;
+    try {
+      saved = localStorage.getItem('fmess.language');
+    } catch {}
+    return known(new URLSearchParams(location.search).get('lang')) ?? known(saved)
+      ?? (navigator.languages ?? [navigator.language]).map((tag) => known(String(tag).slice(0, 2).toLowerCase())).find(Boolean) ?? 'en';
+  })();
+</script>
+<link rel="stylesheet" href="assets/site.css?v=12">
+<style>
+  html[lang="en"] [lang="vi"], html[lang="vi"] [lang="en"] { display: none; }
+  .policy { max-width: 760px; margin: 0 auto; padding: 56px 24px 72px; line-height: 1.6; }
+  .policy h1 { font-size: 40px; margin: 0 0 8px; }
+  .policy h2 { font-size: 24px; margin: 44px 0 10px; }
+  .policy p, .policy ul { margin: 0 0 14px; }
+  .policy ul { padding-left: 1.2em; }
+  .policy li { margin: 6px 0; }
+  .policy li br + code { margin-top: 4px; }
+  .policy a { color: inherit; text-decoration: underline; }
+  .policy .date { color: var(--muted); }
+  .policy .scroll { overflow-x: auto; }
+  .policy table { width: 100%; border-collapse: collapse; margin: 0 0 14px; }
+  .policy th, .policy td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); }
+  .policy code { display: inline-block; max-width: 100%; font-size: 0.88em; overflow-wrap: anywhere; }
+  /* On a phone each receiver is a block of its own. */
+  @media (max-width: 640px) {
+    .policy { padding: 36px 16px 56px; }
+    .policy h1 { font-size: 32px; }
+    .policy tr:first-child { display: none; }
+    .policy tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .policy td { display: block; padding: 2px 0; border: 0; }
+    .policy td br { display: none; }
+    .policy code { font-size: 0.76em; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/mark.png?v=2" alt="">fMess</a>
+    <div class="lang" style="margin-left: auto" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="vi">VI</button></div>
+  </div>
+</nav>
+
+<main class="policy" lang="en">
+  <h1>Privacy policy</h1>
+  <p class="date">Last updated December 24, 2026. It covers the fMess app (macOS, Windows, Linux) and this website.</p>
+  <p>fMess is a free, open-source window for facebook.com/messages. It has no server and no accounts of its own. The people who make it receive none of your messages, contacts or sign-in details. Your chats go between your computer and Meta, as they do in a browser.</p>
+
+  <h2>What is sent, and to whom</h2>
+  <div class="scroll"><table>
+    <tr><th>To</th><th>What</th><th>When and why</th></tr>
+    <tr><td><b>Meta</b></td><td>What you do in Messenger: your sign-in, messages, calls, photos, cookies and IP address.</td><td>While you use the app: it shows Meta's own pages. <a href="https://www.facebook.com/privacy/policy/">Meta's privacy policy</a> applies.</td></tr>
+    <tr><td><b>GitHub</b></td><td>A request for the newest version's details, and the download if you accept it. GitHub sees your IP address and the name of the update tool. Nothing about your account or chats is in it.</td><td>Shortly after fMess starts, every 12 hours while it runs, and when you choose Check for Updates. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> applies.</td></tr>
+    <tr><td><b>Microsoft</b> <br>(Windows only)</td><td>fMess shows pages with Microsoft WebView2. Its SmartScreen check may send addresses of pages and downloads to Microsoft; it also sends diagnostic data, and a report if it crashes.</td><td>While the app runs, to warn about dangerous pages and to keep WebView2 working. <a href="https://privacy.microsoft.com/privacystatement">Microsoft's privacy statement</a> applies.</td></tr>
+  </table></div>
+  <p>The app has no analytics and no ads, and sends no crash reports to its makers. They don't sell or share your data, as they don't get any.</p>
+  <p>fMess's own code runs inside the Messenger page to make notifications, the unread count and themes. For that it reads chat names and messages on your computer. It doesn't send them anywhere.</p>
+
+  <h2>Your password and sign-in</h2>
+  <p>You sign in on Facebook's own page. fMess doesn't read, keep or send your password. Facebook's cookies, which keep you signed in, are stored on your computer by the system's web view, as a browser stores them.</p>
+
+  <h2>What stays on your computer</h2>
+  <ul>
+    <li><b>Messenger's own data:</b> cookies, cached pictures and Messenger's copy of your chats, including encrypted ones.</li>
+    <li><b>Your fMess settings:</b> your choices, window layout, chats you pinned (as numbers, not names), and any theme, font or icon you added.</li>
+    <li><b>Notifications:</b> the sender's name, picture and message are handed to your system, which shows and keeps them by its own rules.</li>
+  </ul>
+
+  <h2>How long it is kept, and how to delete it</h2>
+  <p>It stays until you delete it. Logging out in Messenger ends your session. To remove everything, quit fMess and delete these folders:</p>
+  <ul>
+    <li><b>macOS</b>, in your <code>Library</code> folder:<br><code>WebKit/io.github.toanbku.fmess</code><br><code>Application Support/io.github.toanbku.fmess</code><br><code>Caches/io.github.toanbku.fmess</code><br><code>HTTPStorages/io.github.toanbku.fmess.binarycookies</code></li>
+    <li><b>Windows:</b><br><code>%LOCALAPPDATA%\io.github.toanbku.fmess</code><br><code>%APPDATA%\io.github.toanbku.fmess</code></li>
+    <li><b>Linux:</b><br><code>~/.local/share/io.github.toanbku.fmess</code><br><code>~/.config/io.github.toanbku.fmess</code><br><code>~/.cache/io.github.toanbku.fmess</code></li>
+  </ul>
+  <p>This doesn't delete anything at Meta. For that, use your Facebook account's settings.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>In fMess's Settings you can turn notifications off, or leave the sender and message out of them. You can also hide your typing indicator, hide profile pictures, and mask names and messages for screenshots.</li>
+    <li>Calls need your camera and microphone. You can refuse or withdraw that in your system's privacy settings.</li>
+    <li>On Windows, optional diagnostic data follows Settings › Privacy &amp; security › Diagnostics &amp; feedback.</li>
+    <li>The check for updates can't be turned off in fMess at the moment.</li>
+  </ul>
+
+  <h2>This website</h2>
+  <p>fmess.app is hosted on GitHub Pages; GitHub logs visitors' IP addresses for security. The main page also asks GitHub for the list of versions. It uses Google Analytics to count visits and clicks on downloads, GitHub links and the theme button. Google Analytics sets cookies and gets your browser, device and rough location; see <a href="https://policies.google.com/technologies/partner-sites">how Google uses this data</a>. You can block it with a content blocker or <a href="https://tools.google.com/dlpage/gaoptout">Google's opt-out add-on</a>, and the site works the same. This privacy page doesn't use it. Your language and light or dark choice are kept in your own browser.</p>
+
+  <h2>Changes and questions</h2>
+  <p>Changes to this policy appear here, with a new date; <a href="https://github.com/toanbku/fmess/commits/main/site/privacy.html">every earlier version is on GitHub</a>. Questions: <a href="https://github.com/toanbku/fmess/issues">open an issue on GitHub</a>. Issues are public, so leave private details out. fMess's <a href="https://github.com/toanbku/fmess">source code</a> is public too, so anyone can check what is written here.</p>
+</main>
+
+<main class="policy" lang="vi">
+  <h1>Chính sách quyền riêng tư</h1>
+  <p class="date">Cập nhật ngày 24/12/2026. Áp dụng cho ứng dụng fMess (macOS, Windows, Linux) và trang web này.</p>
+  <p>fMess là ứng dụng miễn phí, mã nguồn mở, mở facebook.com/messages trong một cửa sổ riêng. fMess không có máy chủ và không có tài khoản riêng. Người làm fMess không nhận được tin nhắn, danh bạ hay thông tin đăng nhập nào của bạn. Tin nhắn đi thẳng giữa máy bạn và Meta, giống như khi dùng trình duyệt.</p>
+
+  <h2>Gửi gì, cho ai</h2>
+  <div class="scroll"><table>
+    <tr><th>Bên nhận</th><th>Dữ liệu</th><th>Khi nào, để làm gì</th></tr>
+    <tr><td><b>Meta</b></td><td>Những gì bạn làm trong Messenger: đăng nhập, tin nhắn, cuộc gọi, ảnh, cookie và địa chỉ IP.</td><td>Khi bạn dùng ứng dụng, vì ứng dụng hiện chính trang của Meta. Áp dụng <a href="https://www.facebook.com/privacy/policy/">chính sách quyền riêng tư của Meta</a>.</td></tr>
+    <tr><td><b>GitHub</b></td><td>Yêu cầu xem thông tin bản mới nhất, và tải bản đó nếu bạn đồng ý. GitHub thấy địa chỉ IP và tên công cụ cập nhật, không có gì về tài khoản hay tin nhắn của bạn.</td><td>Sau khi mở fMess một lúc, rồi 12 tiếng một lần khi đang chạy, và khi bạn bấm Kiểm tra cập nhật. Áp dụng <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">chính sách quyền riêng tư của GitHub</a>.</td></tr>
+    <tr><td><b>Microsoft</b> <br>(chỉ trên Windows)</td><td>fMess hiện trang web bằng Microsoft WebView2. Bộ lọc SmartScreen của WebView2 có thể gửi địa chỉ trang và file tải về cho Microsoft. WebView2 cũng gửi dữ liệu chẩn đoán, và báo cáo khi bị lỗi.</td><td>Khi ứng dụng đang chạy, để cảnh báo trang nguy hiểm và giữ WebView2 hoạt động tốt. Áp dụng <a href="https://privacy.microsoft.com/privacystatement">chính sách quyền riêng tư của Microsoft</a>.</td></tr>
+  </table></div>
+  <p>Ứng dụng không đo đếm người dùng, không có quảng cáo và không gửi báo cáo lỗi cho người làm ra nó. Người làm fMess không bán hay chia sẻ dữ liệu của bạn, vì không nhận được dữ liệu nào.</p>
+  <p>Mã của fMess chạy ngay trong trang Messenger để làm thông báo, đếm tin chưa đọc và đổi giao diện. Để làm vậy, nó đọc tên và nội dung tin nhắn ngay trên máy bạn, và không gửi đi đâu.</p>
+
+  <h2>Mật khẩu và đăng nhập</h2>
+  <p>Bạn đăng nhập trên chính trang của Facebook. fMess không đọc, không lưu và không gửi mật khẩu của bạn. Cookie giúp bạn không phải đăng nhập lại được hệ thống lưu trên máy bạn, giống như trình duyệt vẫn làm.</p>
+
+  <h2>Những gì nằm trên máy bạn</h2>
+  <ul>
+    <li><b>Dữ liệu của Messenger:</b> cookie, ảnh đã tải và bản sao tin nhắn mà Messenger lưu, kể cả tin nhắn mã hóa.</li>
+    <li><b>Cài đặt fMess:</b> các lựa chọn của bạn, bố cục cửa sổ, cuộc trò chuyện đã ghim (lưu bằng số, không lưu tên), và giao diện, phông chữ hay biểu tượng bạn thêm vào.</li>
+    <li><b>Thông báo:</b> tên, ảnh người gửi và nội dung tin được chuyển cho hệ điều hành. Hệ điều hành hiện và lưu thông báo theo cách của nó.</li>
+  </ul>
+
+  <h2>Lưu bao lâu, xóa thế nào</h2>
+  <p>Dữ liệu nằm trên máy đến khi bạn xóa. Đăng xuất trong Messenger sẽ kết thúc phiên đăng nhập. Muốn xóa sạch thì thoát fMess rồi xóa các thư mục sau:</p>
+  <ul>
+    <li><b>macOS</b>, trong thư mục <code>Library</code> của bạn:<br><code>WebKit/io.github.toanbku.fmess</code><br><code>Application Support/io.github.toanbku.fmess</code><br><code>Caches/io.github.toanbku.fmess</code><br><code>HTTPStorages/io.github.toanbku.fmess.binarycookies</code></li>
+    <li><b>Windows:</b><br><code>%LOCALAPPDATA%\io.github.toanbku.fmess</code><br><code>%APPDATA%\io.github.toanbku.fmess</code></li>
+    <li><b>Linux:</b><br><code>~/.local/share/io.github.toanbku.fmess</code><br><code>~/.config/io.github.toanbku.fmess</code><br><code>~/.cache/io.github.toanbku.fmess</code></li>
+  </ul>
+  <p>Cách này không xóa dữ liệu ở phía Meta. Muốn xóa ở đó, hãy vào phần cài đặt tài khoản Facebook.</p>
+
+  <h2>Bạn chọn được gì</h2>
+  <ul>
+    <li>Trong Cài đặt của fMess, bạn có thể tắt thông báo, hoặc không cho hiện người gửi và nội dung. Bạn cũng có thể ẩn trạng thái đang nhập, ẩn ảnh đại diện, và che tên cùng tin nhắn khi chụp màn hình.</li>
+    <li>Cuộc gọi cần camera và micro. Bạn có thể từ chối hoặc thu hồi quyền này trong phần quyền riêng tư của hệ điều hành.</li>
+    <li>Trên Windows, dữ liệu chẩn đoán tùy chọn theo cài đặt ở Settings › Privacy &amp; security › Diagnostics &amp; feedback.</li>
+    <li>Hiện chưa tắt được việc kiểm tra bản cập nhật trong fMess.</li>
+  </ul>
+
+  <h2>Trang web này</h2>
+  <p>fmess.app đặt trên GitHub Pages; GitHub ghi lại địa chỉ IP của người xem vì lý do bảo mật. Trang chính hỏi GitHub danh sách phiên bản, và dùng Google Analytics để đếm lượt xem và lượt bấm vào nút tải, link GitHub và nút đổi màu. Google Analytics đặt cookie và nhận thông tin về trình duyệt, thiết bị và vị trí áng chừng của bạn; xem <a href="https://policies.google.com/technologies/partner-sites">cách Google dùng dữ liệu này</a>. Bạn có thể chặn bằng trình chặn nội dung hoặc <a href="https://tools.google.com/dlpage/gaoptout">tiện ích từ chối của Google</a>, trang vẫn dùng bình thường. Riêng trang bạn đang đọc không dùng Google Analytics. Ngôn ngữ và màu sáng/tối bạn chọn được lưu trong trình duyệt của bạn.</p>
+
+  <h2>Thay đổi và câu hỏi</h2>
+  <p>Khi chính sách thay đổi, trang này sẽ có nội dung và ngày mới; <a href="https://github.com/toanbku/fmess/commits/main/site/privacy.html">các bản cũ đều còn trên GitHub</a>. Có câu hỏi, bạn <a href="https://github.com/toanbku/fmess/issues">mở issue trên GitHub</a>. Issue ai cũng xem được, nên đừng ghi thông tin riêng tư. <a href="https://github.com/toanbku/fmess">Mã nguồn của fMess</a> cũng công khai, ai cũng có thể kiểm tra những điều viết ở đây.</p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 fMess contributors · <a href="https://github.com/toanbku/fmess">GitHub</a></p>
+    <p lang="en">fMess is not affiliated with, endorsed by or sponsored by Meta Platforms, Inc. Messenger and Facebook are trademarks of Meta Platforms, Inc.</p>
+    <p lang="vi">fMess không liên kết với Meta Platforms, Inc. và không được Meta bảo trợ. Messenger và Facebook là nhãn hiệu của Meta Platforms, Inc.</p>
+  </div>
+</footer>
+
+<script>
+  const show = () => {
+    const { lang } = document.documentElement;
+    document.title = lang === 'vi' ? 'Chính sách quyền riêng tư - fMess' : 'Privacy policy - fMess';
+    document.querySelectorAll('.lang button').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.lang === lang)));
+  };
+  document.querySelector('.lang').addEventListener('click', ({ target }) => {
+    if (!target.dataset?.lang) return;
+    document.documentElement.lang = target.dataset.lang;
+    try {
+      localStorage.setItem('fmess.language', target.dataset.lang);
+    } catch {}
+    show();
+  });
+  show();
+</script>
+</body>
+</html>
