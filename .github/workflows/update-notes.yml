@@ -1,0 +1,33 @@
+name: Update notes
+
+# The notes of a published release, put where the app's update dialog reads
+# them (latest.json). See .github/scripts/update-notes.mjs.
+#
+# A release runs the workflow as it was at its tag, so a change here counts
+# from the next version on; for an older one, run it by hand.
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release, such as v0.2.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-notes
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: node .github/scripts/update-notes.mjs "$TAG"

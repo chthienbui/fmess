@@ -143,7 +143,9 @@ Other builds show plain notifications.
 1. Bump the version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`.
 2. Push a tag such as `v0.2.0`. The [Release workflow](.github/workflows/release.yml)
    builds every platform into a draft release, with signed update archives and `latest.json`.
-3. Publish the draft. Installed copies offer the update within a few hours, or
+3. Write the notes in the draft (English, a line `---`, then Vietnamese) and publish it.
+   [Update notes](.github/workflows/update-notes.yml) puts them, shortened, in the app's
+   update dialog. Installed copies offer the update within a few hours, or
    right away from **Check for Updates…**.
 
 The website in `site/` is deployed to [fmess.app](https://fmess.app) by

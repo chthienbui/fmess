@@ -141,7 +141,9 @@ Các bản build khác hiển thị thông báo thường.
 1. Tăng phiên bản trong `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` và `package.json`.
 2. Push một tag như `v0.2.0`. [Workflow Release](.github/workflows/release.yml) build
    mọi nền tảng vào một bản nháp, kèm file cập nhật đã ký và `latest.json`.
-3. Publish bản nháp. Các máy đã cài sẽ được mời cập nhật trong vài giờ, hoặc ngay
+3. Viết ghi chú vào bản nháp (tiếng Anh, một dòng `---`, rồi tiếng Việt) và publish.
+   [Update notes](.github/workflows/update-notes.yml) rút gọn ghi chú rồi đưa vào hộp thoại
+   cập nhật của app. Các máy đã cài sẽ được mời cập nhật trong vài giờ, hoặc ngay
    lập tức qua **Check for Updates…**.
 
 Website trong `site/` được [GitHub Pages](.github/workflows/pages.yml) triển khai lên
