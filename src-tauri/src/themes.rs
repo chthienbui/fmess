@@ -19,6 +19,7 @@
 
 use std::{fs, path::PathBuf};
 
+use base64::Engine;
 use cssparser::{ParseError, ParseErrorKind, Parser, ParserInput, Token};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
@@ -29,12 +30,15 @@ use crate::{
     settings,
 };
 
+/// themes/*.css, with `{{font:N}}` in place of their fonts (build.rs).
 const BUILT_IN: &[(&str, &str)] = &[
-    ("zalo", include_str!("../themes/zalo.css")),
-    ("whatsapp", include_str!("../themes/whatsapp.css")),
-    ("teams", include_str!("../themes/teams.css")),
-    ("gchat", include_str!("../themes/gchat.css")),
+    ("zalo", include_str!(concat!(env!("OUT_DIR"), "/themes/zalo.css"))),
+    ("whatsapp", include_str!(concat!(env!("OUT_DIR"), "/themes/whatsapp.css"))),
+    ("teams", include_str!(concat!(env!("OUT_DIR"), "/themes/teams.css"))),
+    ("gchat", include_str!(concat!(env!("OUT_DIR"), "/themes/gchat.css"))),
 ];
+/// Those fonts, each once.
+const FONTS: &[&[u8]] = include!(concat!(env!("OUT_DIR"), "/themes/fonts.rs"));
 const MAX_SIZE: usize = 2 * 1024 * 1024;
 
 #[derive(Serialize)]
@@ -152,7 +156,7 @@ pub fn for_page<R: Runtime>(app: &AppHandle<R>, id: Option<&str>) -> serde_json:
 
 fn css<R: Runtime>(app: &AppHandle<R>, id: &str) -> Option<String> {
     if let Some((_, css)) = BUILT_IN.iter().find(|(built_in, _)| *built_in == id) {
-        return Some(css.to_string());
+        return Some(with_fonts(css));
     }
     if !is_id(id) {
         return None;
@@ -160,6 +164,18 @@ fn css<R: Runtime>(app: &AppHandle<R>, id: &str) -> Option<String> {
     let css = fs::read_to_string(folder(app)?.join(format!("{id}.css"))).ok()?;
     check(&css).ok()?;
     Some(css)
+}
+
+/// A built-in theme whole again, as it is in themes/.
+fn with_fonts(css: &str) -> String {
+    FONTS.iter().enumerate().fold(css.to_string(), |css, (index, font)| {
+        let mark = format!("{{{{font:{index}}}}}");
+        if !css.contains(&mark) {
+            return css;
+        }
+        let data = base64::engine::general_purpose::STANDARD.encode(font);
+        css.replace(&mark, &format!("data:font/woff2;base64,{data}"))
+    })
 }
 
 fn no_folder(lang: Lang) -> &'static str {
@@ -332,10 +348,19 @@ mod tests {
     #[test]
     fn built_in_themes_load_nothing_and_have_cards() {
         for (id, css) in BUILT_IN {
-            assert!(check(css).is_ok(), "{id} loads something");
+            assert!(check(&with_fonts(css)).is_ok(), "{id} loads something");
             assert!(header(css, "name").is_some(), "{id} has no name");
             assert!(preview(css).is_some(), "{id} has no preview colours");
         }
+    }
+
+    #[test]
+    fn built_in_themes_come_back_whole() {
+        for (id, css) in BUILT_IN {
+            let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("themes/{id}.css"));
+            assert!(with_fonts(css) == fs::read_to_string(file).unwrap(), "{id} isn't the theme in themes/");
+        }
+        assert_eq!(FONTS.len(), 1, "WhatsApp and Google Chat share one font");
     }
 
     #[test]

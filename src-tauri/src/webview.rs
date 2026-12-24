@@ -60,7 +60,7 @@ pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -
             PageLoadEvent::Finished => {
                 // The settings may have changed since the window opened.
                 let settings = settings::current(window.app_handle());
-                let _ = window.eval(settings::page_settings_script(window.app_handle(), &settings));
+                let _ = window.eval(settings::page_settings_after_load(window.app_handle(), &settings));
             }
         });
     // Messenger's colours from the first frame, before the page paints.
@@ -434,7 +434,7 @@ fn initialization_script<R: Runtime>(app: &AppHandle<R>) -> String {
          window.__fmessDark = {dark};\n\
          window.__fmessSplashLogo = 'data:{logo_type};base64,{logo}';\n\
          {INJECTED_SCRIPT}",
-        settings::page_settings(app, &settings)
+        settings::page_settings_at_start(app, &settings)
     )
 }
 

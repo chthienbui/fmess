@@ -182,28 +182,23 @@ const system = (() => {
   return null;
 })();
 
-// Light or dark: the visitor's pick, kept in fmess.theme (index.html applies
-// it before the page paints), or else the system's.
+// Light or dark: the visitor's pick, kept in fmess.theme, or else the
+// system's. index.html applies it, and picks the language, before the page
+// paints (isDark, shotSrc).
 const THEME_KEY = 'fmess.theme';
-function isDark() {
-  return (document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-}
-// The hero's screenshots come in each language, light and dark.
-function shotSrc(img) {
-  return `assets/shot-${img.dataset.shot}${document.documentElement.lang === 'vi' ? '-vi' : ''}${isDark() ? '-dark' : ''}.webp?v=2`;
-}
 
-// The language asked for in the link, then the one chosen here before, then
-// the browser's.
-const chosenLanguage = () => {
-  const asked = new URLSearchParams(location.search).get('lang');
-  if (asked === 'en' || Object.hasOwn(TRANSLATIONS, asked)) return asked;
-  try {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
-    if (saved === 'en' || Object.hasOwn(TRANSLATIONS, saved)) return saved;
-  } catch {}
-  const browser = (navigator.languages ?? [navigator.language]).map((tag) => String(tag).slice(0, 2).toLowerCase());
-  return browser.find((code) => Object.hasOwn(TRANSLATIONS, code)) ?? 'en';
+// The hero's screenshots, about 80 KB each, load when their turn comes: the one
+// shown and, once the page has loaded, the next. After a change of language or
+// colours the others wait for their turn again.
+let nextShotToo = false;
+const loadShots = () => {
+  const shown = document.querySelector('.track img.on');
+  for (const img of document.querySelectorAll('.track img')) {
+    const src = shotSrc(img);
+    if (img.getAttribute('src') === src) continue;
+    if (img === shown || (nextShotToo && img === shown?.nextElementSibling)) img.src = src;
+    else img.removeAttribute('src');
+  }
 };
 
 // What's new: the newest versions' notes from GitHub, in the page's language.
@@ -281,7 +276,7 @@ const setLanguage = (language) => {
       el.setAttribute(attribute, words[el.dataset[key]] ?? english.get(el)[id]);
     }
   }
-  for (const img of document.querySelectorAll('img[data-shot]')) img.src = shotSrc(img);
+  loadShots();
   // A page names its own title and description keys (data-title, data-description on body).
   const page = document.body.dataset;
   if (!english.has(document)) english.set(document, document.title);
@@ -311,7 +306,7 @@ if (heroLink && HERO_DOWNLOAD[system]) {
   heroLink.href = LATEST + HERO_DOWNLOAD[system];
   if (system === 'mac') document.getElementById('download-intel').hidden = false;
 }
-setLanguage(chosenLanguage());
+setLanguage(document.documentElement.lang);
 // The newest versions, from GitHub; the links work without them.
 fetch('https://api.github.com/repos/toanbku/fmess/releases?per_page=5')
   .then((response) => (response.ok ? response.json() : []))
@@ -334,7 +329,7 @@ for (const button of document.querySelectorAll('.lang button')) {
 const themeButton = document.querySelector('.theme-toggle');
 const showTheme = () => {
   themeButton?.setAttribute('aria-pressed', String(isDark()));
-  for (const img of document.querySelectorAll('img[data-shot]')) img.src = shotSrc(img);
+  loadShots();
 };
 themeButton?.addEventListener('click', () => {
   const next = isDark() ? 'light' : 'dark';
@@ -392,15 +387,17 @@ if (shot) {
   shot.style.setProperty('--dwell', `${DWELL}ms`);
   let index = 0;
   let timer = null;
+  let inView = true;
   const show = (to) => {
     index = to;
     track.style.transform = `translateX(${-100 * to}%)`;
     [...track.children].forEach((img, i) => img.classList.toggle('on', i === to));
+    loadShots();
     buttons.forEach((button, i) => {
       button.setAttribute('aria-pressed', String(i === to % looks));
       button.classList.remove('run');
     });
-    if (still || shot.classList.contains('paused')) return;
+    if (still || !inView || shot.classList.contains('paused')) return;
     // Restart the bar under the look shown.
     void buttons[to % looks].offsetWidth;
     buttons[to % looks].classList.add('run');
@@ -414,7 +411,11 @@ if (shot) {
     void track.offsetWidth;
     track.classList.remove('snap');
   });
-  buttons.forEach((button, i) => button.addEventListener('click', () => show(i)));
+  buttons.forEach((button, i) => {
+    button.addEventListener('click', () => show(i));
+    // Ready by the click.
+    button.addEventListener('pointerenter', () => (track.children[i].src = shotSrc(track.children[i])));
+  });
   const viewport = shot.querySelector('.viewport');
   viewport.addEventListener('pointerenter', () => {
     shot.classList.add('paused');
@@ -432,6 +433,22 @@ if (shot) {
     if (Math.abs(moved) > 40) show(((index % looks) + (moved < 0 ? 1 : looks - 1)) % looks);
   });
   show(0);
+  // It turns only while it can be seen, so a visitor reading further down
+  // doesn't load the rest.
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting === inView) return;
+    inView = entry.isIntersecting;
+    clearTimeout(timer);
+    if (inView) show(index % looks);
+  }).observe(viewport);
+  if (!still) {
+    const loadNext = () => {
+      nextShotToo = true;
+      loadShots();
+    };
+    if (document.readyState === 'complete') loadNext();
+    else window.addEventListener('load', loadNext);
+  }
 }
 
 // Motion (motion.dev, assets/vendor): the hero plays in, sections rise as

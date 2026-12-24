@@ -1,8 +1,9 @@
 use std::{
     collections::{BTreeMap, HashSet},
     fs,
+    hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, OnceLock},
 };
 
 use serde::{Deserialize, Serialize};
@@ -320,7 +321,8 @@ pub fn update_settings<R: Runtime>(
             || settings.font() != previous.font()
             || language_changed
         {
-            let _ = window.eval(page_settings_script(&app, &settings));
+            let send = Send { theme: settings.theme != previous.theme, font: settings.font() != previous.font() };
+            let _ = window.eval(page_settings_script(&app, &settings, send));
         }
         if settings.mac_calls != previous.mac_calls {
             // The call gate is patched as Facebook loads, so reload to apply
@@ -480,31 +482,84 @@ pub fn zoom_by<R: Runtime>(app: &AppHandle<R>, step: i32) {
     }
 }
 
+/// The heavy ones among the page's settings: a theme's CSS (930 KB for Google
+/// Chat) and the files of an added font (up to 10 MB each). The page keeps the
+/// ones it has when they aren't sent.
+#[derive(Clone, Copy)]
+pub struct Send {
+    pub theme: bool,
+    pub font: bool,
+}
+
+/// The heavy settings in the window's initialization script, which every page
+/// load runs again as it was when the window opened: theme, font.
+static AT_START: OnceLock<(u64, u64)> = OnceLock::new();
+
+fn fingerprint(value: &serde_json::Value) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    value.to_string().hash(&mut hasher);
+    hasher.finish()
+}
+
+fn fingerprints(page: &serde_json::Value) -> (u64, u64) {
+    (fingerprint(&page["theme"]), fingerprint(&serde_json::json!([page["font"], page["fontFaces"]])))
+}
+
 /// The settings inject.js works with. Facebook clears localStorage keys it
 /// doesn't know within seconds, so they reach the page from here: in the
 /// window's initialization script, and again after every page load.
-pub fn page_settings<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> String {
-    serde_json::json!({
+fn page_settings<R: Runtime>(app: &AppHandle<R>, settings: &Settings, send: Send) -> serde_json::Value {
+    let mut page = serde_json::json!({
         "macCalls": settings.mac_calls,
         "blockTyping": settings.block_typing,
         "hideAvatars": settings.hide_avatars,
         "redactMode": settings.redact_mode,
         "spellCheck": settings.spell_check,
-        "theme": themes::for_page(app, settings.theme.as_deref()),
-        "font": settings.font(),
-        // The added files of that font (Settings › Font › Add…).
-        "fontFaces": crate::fonts::faces_for(app, settings.font()),
         "paneWidths": settings.pane_widths,
         "showPinnedChats": settings.show_pinned_chats,
         // For the notifications the page writes itself.
         "lang": Lang::from_setting(settings.language.as_deref()),
-    })
-    .to_string()
+    });
+    if send.theme {
+        page["theme"] = themes::for_page(app, settings.theme.as_deref());
+    }
+    if send.font {
+        page["font"] = serde_json::json!(settings.font());
+        // The added files of that font (Settings › Font › Add…).
+        page["fontFaces"] = serde_json::json!(crate::fonts::faces_for(app, settings.font()));
+    }
+    page
+}
+
+/// All of them, for the main window's initialization script.
+pub fn page_settings_at_start<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> String {
+    let page = page_settings(app, settings, Send { theme: true, font: true });
+    // The main window opens first; the popups' scripts don't count.
+    let _ = AT_START.set(fingerprints(&page));
+    page.to_string()
 }
 
 /// Hands the current settings to the loaded page.
-pub fn page_settings_script<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> String {
-    format!("window.__fmessApplySettings?.({});", page_settings(app, settings))
+pub fn page_settings_script<R: Runtime>(app: &AppHandle<R>, settings: &Settings, send: Send) -> String {
+    format!("window.__fmessApplySettings?.({});", page_settings(app, settings, send))
+}
+
+/// The same after a page load, when the page has what the window opened with:
+/// the theme and the font go along only if they changed since, a theme file
+/// edited in fMess's folder included.
+pub fn page_settings_after_load<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> String {
+    let mut page = page_settings(app, settings, Send { theme: true, font: true });
+    let (theme, font) = fingerprints(&page);
+    if let (Some(start), Some(fields)) = (AT_START.get(), page.as_object_mut()) {
+        if start.0 == theme {
+            fields.remove("theme");
+        }
+        if start.1 == font {
+            fields.remove("font");
+            fields.remove("fontFaces");
+        }
+    }
+    format!("window.__fmessApplySettings?.({page});")
 }
 
 /// Goes back to Messenger's own look (the theme was removed).
@@ -512,7 +567,7 @@ pub fn clear_theme<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     change(app, |settings| settings.theme = None)?;
     icon::apply(app);
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        let _ = window.eval(page_settings_script(app, &current(app)));
+        let _ = window.eval(page_settings_script(app, &current(app), Send { theme: true, font: false }));
     }
     Ok(())
 }

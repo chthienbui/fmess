@@ -93,7 +93,7 @@ Kiểm tra ngày 1/11/2026: trang GitHub của từng dự án, bản tải về
 |---|---|---|---|---|---|
 | Làm cho | Messenger | Messenger | Messenger | Nhiều dịch vụ trong một app | Cả Facebook, có luôn feed |
 | Mã nguồn | Mở (MIT) | Đóng | Mở (MIT) | Mở (Apache 2.0) | – |
-| Dung lượng tải về (Mac) | 4.3 MB | 9.6 MB | 98 MB | 160 MB | – |
+| Dung lượng tải về (Mac) | 6.7 MB | 9.6 MB | 98 MB | 160 MB | – |
 | Nền tảng | Webview của hệ thống (Tauri) | Webview của hệ thống (Tauri) | Electron | Electron | Trình duyệt |
 | Ký số trên Mac | Có, Apple đã xác thực | Không | Có | Có, Apple đã xác thực | – |
 | Bản mới nhất | Tháng 11/2026 | Tháng 9/2026 | Tháng 1/2026, trước khi messenger.com đóng cửa | Tháng 9/2026 | – |
