@@ -31,7 +31,7 @@ use crate::{
 };
 
 /// themes/*.css, with `{{font:N}}` in place of their fonts (build.rs).
-const BUILT_IN: &[(&str, &str)] = &[
+pub const BUILT_IN: &[(&str, &str)] = &[
     ("zalo", include_str!(concat!(env!("OUT_DIR"), "/themes/zalo.css"))),
     ("whatsapp", include_str!(concat!(env!("OUT_DIR"), "/themes/whatsapp.css"))),
     ("teams", include_str!(concat!(env!("OUT_DIR"), "/themes/teams.css"))),

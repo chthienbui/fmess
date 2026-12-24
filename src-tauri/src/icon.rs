@@ -295,12 +295,10 @@ fn active_icon<R: Runtime>(app: &AppHandle<R>) -> Option<ActiveIcon> {
         }
     }
     let theme_name = theme(app);
-    let bytes = icon(theme_name.as_deref()).0;
+    let (bytes, own) = icon(theme_name.as_deref());
     let image = Image::from_bytes(bytes).ok()?;
-    let key = match theme_name.as_deref() {
-        Some(name @ ("zalo" | "whatsapp" | "teams")) => Some(name.to_string()),
-        _ => None,
-    };
+    // Themes without an icon of their own show fMess's.
+    let key = theme_name.filter(|_| own.is_some());
     let png = key.is_some().then(|| bytes.to_vec());
     Some(ActiveIcon { key, image: cap_small(image), png })
 }
@@ -599,8 +597,18 @@ fn set_dock_icon(picture: Option<Cow<'static, [u8]>>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{encode_ico, encode_png, fnv1a_64, resize_rgba, PNG_MAGIC};
+    use super::{encode_ico, encode_png, fnv1a_64, icon, resize_rgba, PNG_MAGIC};
+    use crate::themes::BUILT_IN;
     use tauri::image::Image;
+
+    #[test]
+    fn built_in_themes_have_their_own_icon() {
+        for (id, _) in BUILT_IN {
+            assert!(icon(Some(id)).1.is_some(), "{id} shows fMess's icon");
+        }
+        assert!(icon(Some("added-by-the-user")).1.is_none());
+        assert!(icon(None).1.is_none());
+    }
 
     #[test]
     fn encode_png_round_trips() {
