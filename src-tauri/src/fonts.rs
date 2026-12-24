@@ -233,7 +233,7 @@ pub fn remove_font<R: Runtime>(app: AppHandle<R>, family: String) -> Result<(), 
 /// stays the same (a file added for the font already picked).
 fn refresh_page<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        let _ = window.eval(settings::page_settings_script(app, &settings::current(app)));
+        let _ = window.eval(settings::page_settings_script(app, &settings::current(app), settings::Send { theme: false, font: true }));
     }
 }
 
