@@ -155,7 +155,8 @@ jobs:
           # Still set, so latest.json points at this version's files.
           tagName: ${{ github.ref_name }}
           releaseName: fMess ${{ github.ref_name }}
-          releaseBody: See the assets below to download fMess for your system.
+          # No releaseBody: it would be the update dialog's text. The notes come
+          # once they are written (update-notes.yml).
           releaseDraft: true
           includeUpdaterJson: true
           args: ${{ steps.options.outputs.args }}

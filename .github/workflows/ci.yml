@@ -49,3 +49,5 @@ jobs:
       - run: node tests/responsive.mjs
       - run: node tests/hide-avatars.mjs
       - run: node tests/unread-count.mjs
+      # The text of the update dialog, made from a release's notes.
+      - run: node tests/update-notes.mjs
