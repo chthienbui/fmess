@@ -47,3 +47,4 @@ jobs:
       - run: node tests/pinned-chats.mjs
       - run: node tests/responsive.mjs
       - run: node tests/hide-avatars.mjs
+      - run: node tests/unread-count.mjs
