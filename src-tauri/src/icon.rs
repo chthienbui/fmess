@@ -4,7 +4,9 @@
 //! it is fMess's.
 //! Only while fMess runs, in the Dock (macOS), on its windows and taskbar
 //! button (Windows, Linux) and in the tray; Finder, Start and the app
-//! launchers keep the icon it was installed with.
+//! launchers keep the icon it was installed with. Unless a
+//! picture was chosen, the macOS menu bar has fMess's mark in one colour
+//! instead, whatever the theme, to match the icons beside it.
 
 #[cfg(target_os = "macos")]
 use std::borrow::Cow;
@@ -252,6 +254,7 @@ fn encode_png(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
     Some(buf)
 }
 
+#[cfg(not(target_os = "macos"))]
 fn cap_small(image: Image<'static>) -> Image<'static> {
     #[cfg(windows)]
     {
@@ -263,6 +266,7 @@ fn cap_small(image: Image<'static>) -> Image<'static> {
     image
 }
 
+#[cfg(not(target_os = "macos"))]
 struct ActiveIcon {
     #[cfg_attr(not(windows), allow(dead_code))]
     key: Option<String>,
@@ -274,6 +278,7 @@ struct ActiveIcon {
 /// Returns the active icon variant key (`None` for the default installed fMess
 /// icon, `Some(theme)` for a built-in theme icon, or `Some("custom.<hash>")`
 /// for a chosen picture), window/tray image, and optional notification PNG.
+#[cfg(not(target_os = "macos"))]
 fn active_icon<R: Runtime>(app: &AppHandle<R>) -> Option<ActiveIcon> {
     if let Some(bytes) = custom(app) {
         if let Ok(image) = Image::from_bytes(&bytes) {
@@ -317,6 +322,16 @@ pub fn notification_icon<R: Runtime>(app: &AppHandle<R>) -> (String, Option<Vec<
         },
         None => ("default".to_string(), None),
     }
+}
+
+/// The menu bar's icon, and whether it is one colour (a template image, which
+/// macOS draws white or black to suit the bar). A chosen picture stays as it is.
+#[cfg(target_os = "macos")]
+pub fn menu_bar<R: Runtime>(app: &AppHandle<R>) -> Option<(Image<'static>, bool)> {
+    if let Some(image) = custom(app).and_then(|bytes| Image::from_bytes(&bytes).ok()) {
+        return Some((image, false));
+    }
+    Some((Image::from_bytes(include_bytes!("../icons/menu-bar.png")).ok()?, true))
 }
 
 /// The Dock's icon; none is the installed one.
@@ -532,10 +547,10 @@ fn apply_windows_taskbar<R: Runtime>(window: &WebviewWindow<R>, variant: Option<
 
 /// Shows the chosen theme's icon everywhere fMess has one.
 pub fn apply<R: Runtime>(app: &AppHandle<R>) {
+    #[cfg(not(target_os = "macos"))]
     if let Some(active) = active_icon(app) {
         #[cfg(windows)]
         let ico_path = active.key.as_deref().and_then(|key| ensure_taskbar_ico(app, key, &active.image));
-        #[cfg(not(target_os = "macos"))]
         for window in tauri::Manager::webview_windows(app).values() {
             let _ = window.set_icon(active.image.clone());
             #[cfg(windows)]
@@ -555,6 +570,9 @@ pub fn apply<R: Runtime>(app: &AppHandle<R>) {
     }
     #[cfg(target_os = "macos")]
     {
+        if let (Some(tray), Some((image, one_colour))) = (app.tray_by_id("main"), menu_bar(app)) {
+            let _ = tray.set_icon_with_as_template(Some(image), one_colour);
+        }
         let picture = large(app);
         let _ = app.run_on_main_thread(move || set_dock_icon(picture));
     }

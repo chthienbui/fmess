@@ -51,6 +51,11 @@ pub fn install<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                 show_main_window(tray.app_handle());
             }
         });
+    #[cfg(target_os = "macos")]
+    if let Some((image, one_colour)) = crate::icon::menu_bar(app) {
+        tray = tray.icon(image).icon_as_template(one_colour);
+    }
+    #[cfg(not(target_os = "macos"))]
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }

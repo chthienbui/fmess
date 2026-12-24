@@ -20,7 +20,13 @@ Chat theme (see icon.rs): that app's own logo (brands/: Zalo's and WhatsApp's
 public domain on Wikimedia Commons, Teams' as Teams draws it, Google Chat's 2026
 favicon from ssl.gstatic.com, a Google trademark) with fMess's icon as a badge in the
 corner, at 512 for the Dock and 256 for the window and tray. Render them as above
-into src-tauri/icons/themes/."""
+into src-tauri/icons/themes/.
+
+    python3 branding/icon.py --menu-bar OUT_DIR   # menu-bar-36.svg
+
+The mark for the macOS menu bar: the square in one colour, its f cut out. macOS
+takes only its shape and draws it white or black to suit the bar. Render it as
+above to src-tauri/icons/menu-bar.png."""
 import math, pathlib, re, sys
 
 def superellipse(cx, cy, w, h, n, steps=720):
@@ -60,6 +66,16 @@ def svg(size):
 <g transform="translate(512,512) scale({scale})" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
   <path d="{F_STEM}" stroke-width="{stem}"/><path d="{F_BAR}" stroke-width="{bar}"/>
 </g>
+</svg>'''
+
+def menu_bar(size):
+    """The mark in one colour, as macOS wants a menu bar icon (a template image)."""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 1024 1024">
+<mask id="f" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/>
+<g transform="translate(512,512) scale(1.8)" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+  <path d="{F_STEM}" stroke-width="66"/><path d="{F_BAR}" stroke-width="60"/>
+</g></mask>
+<path d="{superellipse(512, 512, 910, 910, 5.0)}" mask="url(#f)"/>
 </svg>'''
 
 BRANDS = pathlib.Path(__file__).parent / "brands"
@@ -104,6 +120,10 @@ def themed(size, name):
 </svg>'''
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--menu-bar":
+        # 18 points, at a Retina screen's two pixels each.
+        (pathlib.Path(sys.argv[2]) / "menu-bar-36.svg").write_text(menu_bar(36))
+        sys.exit()
     if sys.argv[1] == "--themes":
         out = pathlib.Path(sys.argv[2])
         for name in ("zalo", "whatsapp", "teams", "gchat"):
