@@ -95,7 +95,7 @@ Checked on November 1, 2026: each project's GitHub page, its latest Mac download
 |---|---|---|---|---|---|
 | Made for | Messenger | Messenger | Messenger | Many services in one app | All of Facebook, feed included |
 | Source code | Open (MIT) | Closed | Open (MIT) | Open (Apache 2.0) | – |
-| Mac download | 6.7 MB | 9.6 MB | 98 MB | 160 MB | – |
+| Mac download | 5.4 MB | 9.6 MB | 98 MB | 160 MB | – |
 | Built on | System webview (Tauri) | System webview (Tauri) | Electron | Electron | Your browser |
 | Mac app signed | Yes, notarized | No | Yes | Yes, notarized | – |
 | Latest release | November 2026 | September 2026 | January 2026, before messenger.com closed | September 2026 | – |
