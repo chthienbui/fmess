@@ -1,0 +1,11 @@
+# Newer versions of the actions the workflows are pinned to, once a month in
+# one pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
