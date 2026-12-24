@@ -108,7 +108,8 @@ fMess shows facebook.com/messages in your system's own webview. You sign in on
 Facebook's page; fMess never sees your password, has no server and sends no
 analytics. The page can ask fMess for only a handful of things, like showing a
 notification (`src-tauri/capabilities/messenger-web.json`); it can't read your
-files or run programs.
+files or run programs. The [privacy policy](https://fmess.app/privacy) says what goes to
+whom, what stays on your computer and how to delete it.
 
 ## Make a theme
 

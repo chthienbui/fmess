@@ -65,7 +65,8 @@ Other ways to use Messenger on a desktop, checked on November 1, 2026 (each proj
 ## Privacy
 
 - You sign in on Facebook's own page inside the app; fMess never sees your password.
-- fMess has no server and sends no analytics or tracking from the app.
+- fMess has no server and sends no analytics or tracking from the app. It asks GitHub for new versions; on Windows, Microsoft's WebView2 sends its own diagnostic data.
+- Privacy policy: https://fmess.app/privacy
 - The page can ask the app for only a few things, such as showing a notification; it can't read files or run programs.
 
 ## Questions
