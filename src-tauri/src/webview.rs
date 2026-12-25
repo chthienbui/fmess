@@ -45,11 +45,12 @@ pub fn messages_url() -> Url {
 
 pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> tauri::Result<()> {
     let launched_at_login = std::env::args().any(|arg| arg == AUTOSTART_ARG);
+    let show_now = !(launched_at_login && settings.start_hidden);
     let builder = WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::External(messages_url()))
         .title(settings.app_name())
         .inner_size(1100.0, 760.0)
         .min_inner_size(420.0, 520.0)
-        .visible(!(launched_at_login && settings.start_hidden))
+        .visible(if cfg!(windows) { false } else { show_now })
         .on_page_load(|window, payload| match payload.event() {
             PageLoadEvent::Started => {
                 PAGE_ARRIVED.store(true, Ordering::Relaxed);
@@ -74,7 +75,22 @@ pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true);
+    #[cfg(not(target_os = "macos"))]
+    let builder = match icon::initial_window_icon(app) {
+        Some(initial_icon) => match builder.icon(initial_icon) {
+            Ok(b) => b,
+            Err(err) => return Err(err),
+        },
+        None => builder,
+    };
     let window = configure(builder, app, MAIN_WINDOW).build()?;
+    #[cfg(windows)]
+    {
+        icon::apply_to(&window);
+        if show_now {
+            let _ = window.show();
+        }
+    }
     #[cfg(target_os = "macos")]
     draw_at_screen_rate(&window);
     #[cfg(windows)]
@@ -422,10 +438,11 @@ fn initialization_script<R: Runtime>(app: &AppHandle<R>) -> String {
         Some(_) => "false",
         None => "null",
     };
-    let custom = icon::custom(app);
-    let logo = custom.as_deref().unwrap_or(SPLASH_LOGO);
+    let splash = icon::splash_logo(app);
+    let logo = splash.as_deref().unwrap_or(SPLASH_LOGO);
     let logo_type = if logo.starts_with(&[0, 0, 1, 0]) { "image/x-icon" } else { "image/png" };
     let logo = base64::engine::general_purpose::STANDARD.encode(logo);
+    let splash_name = serde_json::json!(settings.app_name());
     let debug = cfg!(debug_assertions);
     format!(
         "window.__fmessTitleBarInset = {TITLE_BAR_INSET};\n\
@@ -433,6 +450,7 @@ fn initialization_script<R: Runtime>(app: &AppHandle<R>) -> String {
          window.__fmessSettings = {};\n\
          window.__fmessDark = {dark};\n\
          window.__fmessSplashLogo = 'data:{logo_type};base64,{logo}';\n\
+         window.__fmessSplashName = {splash_name};\n\
          {INJECTED_SCRIPT}",
         settings::page_settings_at_start(app, &settings)
     )
