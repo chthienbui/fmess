@@ -479,31 +479,46 @@ html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > [role="pres
   --wa-bubble: var(--wa-bubble-out);
 }
 
+/* Quoted message inside a reply bubble: WhatsApp's recessed card with 4px left
+   bar. What older Safari (macOS 12) and WebKitGTK show: they have no
+   @container style(), so none of the unified bubble below. */
+html[data-fmess-chats] [role="main"] [data-message-id] [role="button"] > div > div > [role="presentation"] {
+  margin-bottom: 18px !important;
+  border-radius: 6px !important;
+  background-color: var(--wa-reply-card) !important;
+  background-image: linear-gradient(var(--wa-reply-bar), var(--wa-reply-bar)) !important;
+  background-size: 4px 100% !important;
+  background-repeat: no-repeat !important;
+}
+html[data-fmess-chats] [role="main"] [data-message-id] [role="button"] > div > div > [role="presentation"] > span > div {
+  padding-left: 14px !important;
+  padding-bottom: 6px !important;
+}
+
 /* Unified 1:1 reply bubble: Messenger puts the quoted card and the reply
    text in two separate flex rows, leaving an L-shaped notch when the reply is
    shorter than the quote. Flatten both rows into one CSS Grid so column 2
    takes max(quote, reply), both halves share that width, and the reply text
-   aligns left directly under the quote card. */
-html[data-fmess-chats] [role="main"] [data-scope="messages_table"]:has(> div:not([role]) > [role="presentation"] [role="button"] > div > div > [role="presentation"]) {
+   aligns left directly under the quote card.
+   The flags sit on the message's article, above the row they lay out, so the
+   grid itself is inside @container too: without the rules that place its
+   parts, the grid alone squeezes the quote into a 22px column. */
+html[data-fmess-chats] [role="main"] [role="article"]:has(> div > [data-scope="messages_table"] > div:not([role]) > [role="presentation"] [role="button"] > div > div > [role="presentation"]) {
   --wa-reply: 1;
-  --wa-bubble: var(--wa-bubble-in);
-  display: grid !important;
-  grid-template-columns: 50px minmax(0, max-content) minmax(89px, 1fr) !important;
-  align-items: stretch !important;
 }
-html[data-fmess-chats] [role="main"] [data-scope="messages_table"]:has(> div:not([role]) > [role="presentation"] [role="button"] > div > div > [role="presentation"]):has(> div:not([role]) + [role="presentation"] > [role="presentation"]:first-child > [role="presentation"] > [role="none"]) {
+html[data-fmess-chats] [role="main"] [role="article"]:has(> div > [data-scope="messages_table"] > div:not([role]) > [role="presentation"] [role="button"] > div > div > [role="presentation"]):has(> div > [data-scope="messages_table"] > div:not([role]) + [role="presentation"] > [role="presentation"]:first-child > [role="presentation"] > [role="none"]) {
   --wa-reply-out: 1;
-  --wa-bubble: var(--wa-bubble-out);
-  grid-template-columns: minmax(89px, 1fr) minmax(0, max-content) 8px !important;
-}
-html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-scope="messages_table"]:has(> div:not([role]) > [role="presentation"] [role="button"] > div > div > [role="presentation"]) {
-  grid-template-columns: 44px minmax(0, max-content) minmax(48px, 1fr) !important;
-}
-html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-scope="messages_table"]:has(> div:not([role]) > [role="presentation"] [role="button"] > div > div > [role="presentation"]):has(> div:not([role]) + [role="presentation"] > [role="presentation"]:first-child > [role="presentation"] > [role="none"]) {
-  grid-template-columns: minmax(48px, 1fr) minmax(0, max-content) 8px !important;
 }
 
 @container style(--wa-reply: 1) {
+  html[data-fmess-chats] [role="main"] [data-scope="messages_table"] {
+    display: grid !important;
+    grid-template-columns: 50px minmax(0, max-content) minmax(89px, 1fr) !important;
+    align-items: stretch !important;
+  }
+  html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-scope="messages_table"] {
+    grid-template-columns: 44px minmax(0, max-content) minmax(48px, 1fr) !important;
+  }
   html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > * {
     grid-column: 1 / -1 !important;
   }
@@ -614,6 +629,13 @@ html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-scope="mes
 }
 
 @container style(--wa-reply-out: 1) {
+  html[data-fmess-chats] [role="main"] [data-scope="messages_table"] {
+    --wa-bubble: var(--wa-bubble-out);
+    grid-template-columns: minmax(89px, 1fr) minmax(0, max-content) 8px !important;
+  }
+  html[data-fmess-chats][data-fmess-compact="chat"] [role="main"] [data-scope="messages_table"] {
+    grid-template-columns: minmax(48px, 1fr) minmax(0, max-content) 8px !important;
+  }
   html[data-fmess-chats] [role="main"] [data-scope="messages_table"] > div:not([role]) + [role="presentation"] > :nth-child(1) {
     grid-column: 3 !important;
   }

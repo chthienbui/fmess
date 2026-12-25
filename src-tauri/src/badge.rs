@@ -337,31 +337,29 @@ fn render_bitmap_badge(count: i64, size: u32) -> Vec<u8> {
         }
     }
 
-    if size == BADGE_SIZE {
-        if count <= 9 {
-            draw_glyph(&mut rgba, &DIGITS[count as usize], 5, 3);
-        } else {
-            // Cap the label at 9+ to fit the 16px taskbar overlay.
-            draw_glyph(&mut rgba, &DIGITS[9], 2, 3);
-            draw_glyph(&mut rgba, &[0b000, 0b010, 0b111, 0b010, 0b000], 9, 3);
-        }
+    if count <= 9 {
+        draw_glyph(&mut rgba, size, &DIGITS[count as usize], 5, 3);
+    } else {
+        // Cap the label at 9+ to fit the 16px taskbar overlay.
+        draw_glyph(&mut rgba, size, &DIGITS[9], 2, 3);
+        draw_glyph(&mut rgba, size, &[0b000, 0b010, 0b111, 0b010, 0b000], 9, 3);
     }
     rgba
 }
 
 #[cfg(any(target_os = "windows", test))]
-fn draw_glyph(rgba: &mut [u8], glyph: &[u8; 5], x: usize, y: usize) {
-    // Each bitmap cell is drawn as a 2x2 block; preserve the circle's alpha.
+fn draw_glyph(rgba: &mut [u8], size: u32, glyph: &[u8; 5], x: usize, y: usize) {
+    // Each bitmap cell is a 2x2 block of the 16px badge, stretched to `size`;
+    // preserve the circle's alpha.
+    let at = |cell: usize| cell * size as usize / BADGE_SIZE as usize;
     for (row, &bits) in glyph.iter().enumerate() {
         for col in 0..3 {
             if bits & (1 << (2 - col)) == 0 {
                 continue;
             }
-            for dy in 0..2 {
-                for dx in 0..2 {
-                    let px = x + col * 2 + dx;
-                    let py = y + row * 2 + dy;
-                    let offset = (py * BADGE_SIZE as usize + px) * 4;
+            for py in at(y + row * 2)..at(y + row * 2 + 2) {
+                for px in at(x + col * 2)..at(x + col * 2 + 2) {
+                    let offset = (py * size as usize + px) * 4;
                     rgba[offset..offset + 3].copy_from_slice(&[255, 255, 255]);
                 }
             }

@@ -77,10 +77,7 @@ pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -
         .hidden_title(true);
     #[cfg(not(target_os = "macos"))]
     let builder = match icon::initial_window_icon(app) {
-        Some(initial_icon) => match builder.icon(initial_icon) {
-            Ok(b) => b,
-            Err(err) => return Err(err),
-        },
+        Some(initial_icon) => builder.icon(initial_icon)?,
         None => builder,
     };
     let window = configure(builder, app, MAIN_WINDOW).build()?;
