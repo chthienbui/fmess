@@ -101,6 +101,18 @@ const check = (name, ok, detail) => results.push(`${ok ? 'PASS' : 'FAIL'} ${name
   check('a newer message Messenger left out is said', w.notices.length === 1, w.notices);
 }
 {
+  // An encrypted chat: Messenger gives its message's time in whole seconds,
+  // the chat's last activity to the millisecond.
+  const w = world([{ id: '10', name: 'An', preview: 'hi', unread: true, from: '2', at: NOW - 5000 + 906 }]);
+  w.pageNotifiedUpTo.set('10', NOW - 5000);
+  await w.notify();
+  check('nothing when Messenger said it already, in an encrypted chat', w.notices.length === 0, w.notices);
+  w.chats[0].preview = 'are you there?';
+  w.chats[0].at = NOW - 4000 + 120;
+  await w.notify();
+  check('a newer message there that Messenger left out is said', w.notices.length === 1, w.notices);
+}
+{
   // Old news and your own messages stay quiet, as before.
   const w = world([
     { id: '10', name: 'Me', preview: 'You: hi', unread: true, from: ME, at: NOW },

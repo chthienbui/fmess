@@ -318,7 +318,11 @@
   };
   // Whether a chat has nothing to notify about, as Messenger's copy of it
   // says: its newest message is your own, came in late, or Messenger
-  // notified about it already.
+  // notified about it already. That is compared in whole seconds: an encrypted
+  // chat's messages carry their time without the milliseconds, its last
+  // activity with them, so the same message looked newer than itself and came
+  // up twice.
+  const second = (ms) => Math.floor(ms / 1000);
   const nothingNew = ({ thread, chat }) => {
     const me = currentUserId();
     if (!me) return false;
@@ -326,7 +330,7 @@
     return (
       int64(chat.snippetSenderContactId) === BigInt(me) ||
       serverNow() - lastActivity > LATE_MS ||
-      lastActivity <= (pageNotifiedUpTo.get(thread) ?? -1)
+      second(lastActivity) <= second(pageNotifiedUpTo.get(thread) ?? -1)
     );
   };
   // What fMess's own notification last said about each chat, and the chat's
