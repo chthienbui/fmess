@@ -45,12 +45,11 @@ pub fn messages_url() -> Url {
 
 pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -> tauri::Result<()> {
     let launched_at_login = std::env::args().any(|arg| arg == AUTOSTART_ARG);
-    let show_now = !(launched_at_login && settings.start_hidden);
     let builder = WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::External(messages_url()))
         .title(settings.app_name())
         .inner_size(1100.0, 760.0)
         .min_inner_size(420.0, 520.0)
-        .visible(if cfg!(windows) { false } else { show_now })
+        .visible(!(launched_at_login && settings.start_hidden))
         .on_page_load(|window, payload| match payload.event() {
             PageLoadEvent::Started => {
                 PAGE_ARRIVED.store(true, Ordering::Relaxed);
@@ -75,6 +74,9 @@ pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true);
+    // The theme's icon from the first moment. The window isn't kept hidden until
+    // its taskbar button has it too: it would show only once WebView2 is there,
+    // half a second later or more, with nothing to say that fMess is opening.
     #[cfg(not(target_os = "macos"))]
     let builder = match icon::initial_window_icon(app) {
         Some(initial_icon) => builder.icon(initial_icon)?,
@@ -82,12 +84,7 @@ pub fn create_main_window<R: Runtime>(app: &AppHandle<R>, settings: &Settings) -
     };
     let window = configure(builder, app, MAIN_WINDOW).build()?;
     #[cfg(windows)]
-    {
-        icon::apply_to(&window);
-        if show_now {
-            let _ = window.show();
-        }
-    }
+    icon::apply_to(&window);
     #[cfg(target_os = "macos")]
     draw_at_screen_rate(&window);
     #[cfg(windows)]
